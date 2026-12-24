@@ -3174,8 +3174,10 @@ class VioletNoelEngine {
     if (!gl) throw new Error('WebGL2 unavailable');
     this.gl = gl;
 
-    this.hasFloatFBO = !!gl.getExtension('EXT_color_buffer_float');
-    gl.getExtension('OES_texture_float_linear');
+    this.hasFloatFBO = !!(gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'));
+    this.hasFloatLinear = !!(gl.getExtension('OES_texture_float_linear') || gl.getExtension('OES_texture_half_float_linear'));
+    // Require linear filtering support if using half-float HDR FBOs (prevents iOS Safari black screen!)
+    if (!this.hasFloatLinear) this.hasFloatFBO = false;
 
     // Time & Choreography state
     this.time = 0;
@@ -3406,20 +3408,34 @@ class VioletNoelEngine {
 
   _createFBO(w, h) {
     const gl = this.gl;
-    const fbo = gl.createFramebuffer();
-    const tex = gl.createTexture();
-    gl.bindTexture(gl.TEXTURE_2D, tex);
-    const internalFmt = this.hasFloatFBO ? gl.RGBA16F : gl.RGBA8;
-    const type = this.hasFloatFBO ? gl.HALF_FLOAT : gl.UNSIGNED_BYTE;
-    gl.texImage2D(gl.TEXTURE_2D, 0, internalFmt, w, h, 0, gl.RGBA, type, null);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
-    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    return { fbo, tex, w, h };
+    const build = (useFloat) => {
+      const fbo = gl.createFramebuffer();
+      const tex = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      const internalFmt = useFloat ? gl.RGBA16F : gl.RGBA8;
+      const type = useFloat ? gl.HALF_FLOAT : gl.UNSIGNED_BYTE;
+      gl.texImage2D(gl.TEXTURE_2D, 0, internalFmt, w, h, 0, gl.RGBA, type, null);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+      const ok = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      if (!ok) {
+        gl.deleteFramebuffer(fbo);
+        gl.deleteTexture(tex);
+        return null;
+      }
+      return { fbo, tex, w, h };
+    };
+    if (this.hasFloatFBO) {
+      const hdr = build(true);
+      if (hdr) return hdr;
+      this.hasFloatFBO = false;
+    }
+    return build(false);
   }
 
   _destroyFBO(obj) {
@@ -5452,17 +5468,24 @@ class NoelUI {
     });
 
     this.el.btnCopyGiftLink.addEventListener('click', async () => {
-      const payload = {
-        g: this.el.giftGreeting.value.trim() || this.engine.greetingText || 'Merry Christmas',
-        s: this.el.giftSender.value.trim() || '远方的朋友',
-        r: this.el.giftRecipient.value.trim() || '最特别的你',
-        l: this.el.giftLetter.value.trim() || '你喜欢紫色吗？把这棵会发光的紫色圣诞树送给你，圣诞快乐！',
-        t: this.engine.themeId,
-        w: this.engine.customOrnaments.slice(0, 5).map(o => ({ a: o.author, x: o.text })),
-      };
-      const hash = '#gift=' + encodeGiftPayload(payload);
-      const url = location.href.split('#')[0] + hash;
-      history.replaceState(null, '', hash);
+      const g = this.el.giftGreeting.value.trim();
+      const s = this.el.giftSender.value.trim();
+      const r = this.el.giftRecipient.value.trim();
+      const l = this.el.giftLetter.value.trim();
+      const params = new URLSearchParams();
+      if (r) params.set('to', r);
+      if (s) params.set('from', s);
+      if (g && g !== 'Merry Christmas') params.set('g', g);
+      if (l) params.set('m', l);
+      if (this.engine.themeId && this.engine.themeId !== 'violet') params.set('t', this.engine.themeId);
+      if (this.engine.customOrnaments.length) {
+        const w = this.engine.customOrnaments.slice(0, 4).map(o => `${o.author}:${o.text}`).join('|');
+        params.set('w', w);
+      }
+      const base = location.href.split('#')[0].split('?')[0];
+      const qs = params.toString();
+      const url = qs ? `${base}?${qs}` : base;
+      try { history.replaceState(null, '', qs ? `?${qs}` : base); } catch {}
       try {
         await navigator.clipboard.writeText(url);
         this.showToast('专属圣诞礼盒链接已复制！发给 TA 即可拆开惊喜');
@@ -5586,8 +5609,27 @@ class NoelUI {
   }
 
   _checkGiftHash() {
-    if (!location.hash.startsWith('#gift=')) return;
-    const data = decodeGiftPayload(location.hash.slice(6));
+    let data = null;
+    if (location.hash.startsWith('#gift=')) {
+      data = decodeGiftPayload(location.hash.slice(6));
+    } else if (location.search.length > 1) {
+      const q = new URLSearchParams(location.search);
+      if (q.has('to') || q.has('from') || q.has('m') || q.has('g')) {
+        const wRaw = q.get('w') || '';
+        const wList = wRaw ? wRaw.split('|').map(item => {
+          const idx = item.indexOf(':');
+          return idx > 0 ? { a: item.slice(0, idx), x: item.slice(idx + 1) } : { a: '心愿', x: item };
+        }) : [];
+        data = {
+          r: q.get('to') || '',
+          s: q.get('from') || '',
+          g: q.get('g') || 'Merry Christmas',
+          l: q.get('m') || '',
+          t: q.get('t') || 'violet',
+          w: wList,
+        };
+      }
+    }
     if (!data) return;
     this.activeGift = data;
     if (data.t && THEMES[data.t]) {
