@@ -4970,9 +4970,10 @@ function decodeGiftPayload(str) {
 }
 
 class NoelUI {
-  constructor(engine, audio) {
+  constructor(engine, audio, giftApi = null) {
     this.engine = engine;
     this.audio = audio;
+    this.giftApi = giftApi;
     this.openPop = null;
     this.pendingWishPos = null;
     this.toastTimer = null;
@@ -5481,27 +5482,58 @@ class NoelUI {
     });
 
     this.el.btnCopyGiftLink.addEventListener('click', async () => {
-      const g = this.el.giftGreeting.value.trim();
+      const g = this.el.giftGreeting.value.trim() || this.engine.greetingText || 'Merry Christmas';
       const s = this.el.giftSender.value.trim();
       const r = this.el.giftRecipient.value.trim();
       const l = this.el.giftLetter.value.trim();
-      const params = new URLSearchParams();
-      if (r) params.set('to', r);
-      if (s) params.set('from', s);
-      if (g && g !== 'Merry Christmas') params.set('g', g);
-      if (l) params.set('m', l);
-      if (this.engine.themeId && this.engine.themeId !== 'violet') params.set('t', this.engine.themeId);
-      if (this.engine.customOrnaments.length) {
-        const w = this.engine.customOrnaments.slice(0, 4).map(o => `${o.author}:${o.text}`).join('|');
-        params.set('w', w);
-      }
       const base = location.href.split('#')[0].split('?')[0];
-      const qs = params.toString();
-      const url = qs ? `${base}?${qs}` : base;
-      try { history.replaceState(null, '', qs ? `?${qs}` : base); } catch {}
+      let url = '';
+
+      // Prefer ultra-clean 6-char short-code link via backend API (?k=x8m2p9 — zero ugly %E hex!)
+      if (this.giftApi?.createGift) {
+        const prevText = this.el.btnCopyGiftLink.textContent;
+        this.el.btnCopyGiftLink.disabled = true;
+        this.el.btnCopyGiftLink.textContent = '生成短链中…';
+        try {
+          const created = await this.giftApi.createGift({
+            recipient: r,
+            sender: s,
+            greeting: g,
+            letter: l,
+            theme: this.engine.themeId,
+            wishes: this.engine.customOrnaments.slice(0, 6).map(o => ({ author: o.author, text: o.text })),
+          });
+          if (created?.code) {
+            url = `${base}?k=${created.code}`;
+            try { history.replaceState(null, '', `?k=${created.code}`); } catch {}
+          }
+        } catch {
+          // Fallback cleanly to URL params if backend unreachable
+        } finally {
+          this.el.btnCopyGiftLink.disabled = false;
+          this.el.btnCopyGiftLink.textContent = prevText;
+        }
+      }
+
+      if (!url) {
+        const params = new URLSearchParams();
+        if (r) params.set('to', r);
+        if (s) params.set('from', s);
+        if (g && g !== 'Merry Christmas') params.set('g', g);
+        if (l) params.set('m', l);
+        if (this.engine.themeId && this.engine.themeId !== 'violet') params.set('t', this.engine.themeId);
+        if (this.engine.customOrnaments.length) {
+          const w = this.engine.customOrnaments.slice(0, 4).map(o => `${o.author}:${o.text}`).join('|');
+          params.set('w', w);
+        }
+        const qs = params.toString();
+        url = qs ? `${base}?${qs}` : base;
+        try { history.replaceState(null, '', qs ? `?${qs}` : base); } catch {}
+      }
+
       try {
         await navigator.clipboard.writeText(url);
-        this.showToast('专属圣诞礼盒链接已复制！发给 TA 即可拆开惊喜');
+        this.showToast('✨ 专属短码礼盒链接已复制！发给 TA 即可拆开惊喜');
       } catch {
         prompt('复制这条专属圣诞礼盒链接发给 TA：', url);
       }
@@ -5621,12 +5653,36 @@ class NoelUI {
     this.el.wishText.focus();
   }
 
-  _checkGiftHash() {
+  async _checkGiftHash() {
     let data = null;
-    if (location.hash.startsWith('#gift=')) {
+    const q = new URLSearchParams(location.search);
+    const shortCode = q.get('k');
+    if (shortCode && this.giftApi?.getGift) {
+      // Pause intro immediately while fetching short-code gift so recipient gets full unwrap reveal!
+      if (this.engine.seqTime < 1.5) {
+        this.engine.seqTime = 0.8;
+        this.engine.paused = true;
+      }
+      try {
+        const remote = await this.giftApi.getGift(shortCode);
+        if (remote?.code) {
+          data = {
+            r: remote.recipient || '',
+            s: remote.sender || '',
+            g: remote.greeting || 'Merry Christmas',
+            l: remote.letter || '',
+            t: remote.theme || 'violet',
+            w: Array.isArray(remote.wishes)
+              ? remote.wishes.map(item => ({ a: item.author, x: item.text }))
+              : [],
+          };
+        }
+      } catch {
+        this.engine.paused = false;
+      }
+    } else if (location.hash.startsWith('#gift=')) {
       data = decodeGiftPayload(location.hash.slice(6));
     } else if (location.search.length > 1) {
-      const q = new URLSearchParams(location.search);
       if (q.has('to') || q.has('from') || q.has('m') || q.has('g')) {
         const wRaw = q.get('w') || '';
         const wList = wRaw ? wRaw.split('|').map(item => {
@@ -5643,7 +5699,10 @@ class NoelUI {
         };
       }
     }
-    if (!data) return;
+    if (!data) {
+      this.engine.paused = false;
+      return;
+    }
     this.activeGift = data;
     if (data.t && THEMES[data.t]) {
       this.engine.setTheme(data.t);
@@ -5690,7 +5749,28 @@ const engine = new VioletNoelEngine(canvas, audio, {
   onWishPinsUpdate: (pins) => ui?.updateWishPins(pins),
 });
 
-ui = new NoelUI(engine, audio);
+// Auto-wire same-origin 6-char short-code gift API when hosted on EdgeOne Pages / web server
+const defaultGiftApi =
+  location.protocol.startsWith('http')
+    ? {
+        async createGift(payload) {
+          const res = await fetch('/api/gifts', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+          });
+          if (!res.ok) throw new Error('api unavailable');
+          return res.json();
+        },
+        async getGift(code) {
+          const res = await fetch(`/api/gifts?k=${encodeURIComponent(code)}`);
+          if (!res.ok) throw new Error('not found');
+          return res.json();
+        },
+      }
+    : null;
+
+ui = new NoelUI(engine, audio, defaultGiftApi);
 
 window.addEventListener('resize', () => {
   engine.resize();
