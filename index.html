@@ -1159,7 +1159,7 @@ body.pure-mode .wish-pins-layer { opacity: 0; }
   <!-- Bottom Translucent Obsidian Glass Interactive Dock -->
   <div class="dock-wrap" id="dock-wrap">
     <div class="dock-hint-pill" id="dock-hint">
-      拖动旋转3D视角 · 滚轮缩放 · 双击夜空放烟花 · 点击树上挂饰读祝福 · 空格星河绽放
+      划过星河指尖起舞 · 轻点激起星浪 · 拖动旋转3D · 双击夜空放烟花 · 空格星河绽放
     </div>
     <nav class="dock" aria-label="圣诞树交互控制台">
       <button class="dock-btn" id="btn-wish" title="挂上专属许愿星">
@@ -1324,9 +1324,11 @@ body.pure-mode .wish-pins-layer { opacity: 0; }
 'use strict';
 // --- shaders.js ---
 // ============================================================================
-// WebGL2 GLSL Shaders — Violet Noel Engine (Round 3 Masterwork Polish)
-// Zero-NaN safe pow(), Graceful Diagonal Serpentine Aurora Curtains,
-// Crisp Obsidian Mountains, Dithered 8-bit Anti-Banding Output!
+// WebGL2 GLSL Shaders — Violet Noel × Flowing Romantic Galaxy
+// - 12-Node Real-Time GPU 3D Fluid Wake Field (finger/mouse stirs the Milky Way!)
+// - Tap Radial Starlight Ripple Wave across the entire cosmos
+// - Multi-chromatic silk starlight rivers + crisp 4-point diamond diffraction flares
+// - Zero-NaN safe pow(), Graceful Serpentine Aurora, Anti-Banding Dithered ACES
 // ============================================================================
 
 const FULLSCREEN_VS = `#version 300 es
@@ -1379,22 +1381,18 @@ float noise(vec2 p) {
   );
 }
 
-float ridgeNoise(float x) {
-  float h = 0.0;
-  h += sin(x * 1.35 + 0.4) * 0.42;
-  h += sin(x * 2.85 - 1.2) * 0.25;
-  h += sin(x * 5.90 + 2.1) * 0.13;
-  h += sin(x * 12.4 + 0.8) * 0.055;
-  h += (noise(vec2(x * 5.2, 1.7)) - 0.5) * 0.14;
-  return h;
+float fbm(vec2 p) {
+  float v = 0.0, a = 0.5;
+  for (int i = 0; i < 4; i++) {
+    v += a * noise(p);
+    p = p * 2.05 + vec2(3.7, -2.4);
+    a *= 0.5;
+  }
+  return v;
 }
 
-// Graceful sweeping Nordic aurora ribbon with sharp emerald lower crest,
-// delicately slanted shimmering curtain rays, and deep dark space above!
 vec3 evalAuroraRibbon(vec2 uv, float phase, float baseH, float amp, float freq, float tilt, float speed, float t) {
   float x = (uv.x - 0.5) * 2.1 + uCamAngles.x * 0.16;
-
-  // Undulating serpentine horizon fold (sweeps gracefully across left & right)
   float curve = baseH
     + amp * sin(x * freq + t * speed + phase)
     + amp * 0.48 * sin(x * freq * 2.05 - t * speed * 1.15 + phase * 1.7)
@@ -1402,16 +1400,13 @@ vec3 evalAuroraRibbon(vec2 uv, float phase, float baseH, float amp, float freq, 
 
   float foldWave = sin(x * (freq * 1.3) + phase + t * speed * 0.72);
   float dy = uv.y - curve;
-
   if (dy < -0.015 || dy > 0.34) return vec3(0.0);
 
-  // Crisp glowing ribbon bottom edge + delicate tapering curtain height
   float bottomEdge = smoothstep(-0.010, 0.014, dy);
   float rayHeight = 0.095 + 0.048 * (0.5 + 0.5 * foldWave);
   float topFade = exp(-max(dy, 0.0) / max(rayHeight, 0.01));
   float verticalMask = bottomEdge * topFade;
 
-  // Fine slanted shimmering vertical rays + authentic Nordic stardust grain!
   float rayX = x * 20.0 + dy * tilt + foldWave * 2.2;
   float r1 = noise(vec2(rayX, dy * 1.6 - t * 0.13 + phase));
   float r2 = noise(vec2(rayX * 2.5 + 7.3, dy * 2.8 - t * 0.22));
@@ -1419,15 +1414,11 @@ vec3 evalAuroraRibbon(vec2 uv, float phase, float baseH, float amp, float freq, 
   float rays = smoothstep(0.24, 0.88, r1 * 0.60 + r2 * 0.40);
   rays *= (0.58 + 0.64 * grain);
 
-  // Safe non-negative pow() — ZERO NaN possible!
   float foldArg = clamp(0.5 + 0.5 * cos(x * 2.8 + phase * 1.4 + t * speed * 0.48), 0.0, 1.0);
   float foldBoost = 0.38 + 0.78 * pow(foldArg, 1.6);
 
-  // Altitude palette: crisp emerald-mint bottom rim -> luminous cyan-teal -> twilight violet
   vec3 col = mix(uAuroraA, uAuroraB, smoothstep(0.0, 0.085, dy));
   col = mix(col, uAuroraC, smoothstep(0.08, 0.22, dy));
-
-  // Signature razor-sharp lower curtain luminescence
   float crest = exp(-abs(dy - 0.008) * 85.0) * (0.48 + 0.72 * r2);
   col += uAuroraA * crest * 0.95;
 
@@ -1437,66 +1428,53 @@ vec3 evalAuroraRibbon(vec2 uv, float phase, float baseH, float amp, float freq, 
 void main() {
   vec2 uv = vUv;
   float aspect = uResolution.x / max(uResolution.y, 1.0);
-  vec2 centered = (uv - vec2(0.5, 0.48)) * vec2(aspect, 1.0);
+  vec2 centered = (uv - vec2(0.5, 0.50)) * vec2(aspect, 1.0);
 
-  // 1. Deep luxurious midnight obsidian void with subtle radial violet depth
+  // 1. Deep luxurious cosmic velvet void with subtle diagonal Milky Way nebula veil
   vec3 col = uSkyTop;
-  float treeHalo = exp(-dot(centered * vec2(1.25, 0.95), centered * vec2(1.25, 0.95)) * 2.9);
-  col += uSkyGlow * treeHalo * (0.14 + 0.05 * uAudioEnergy);
+  float treeHalo = exp(-dot(centered * vec2(1.20, 0.90), centered * vec2(1.20, 0.90)) * 2.6);
+  col += uSkyGlow * treeHalo * (0.16 + 0.06 * uAudioEnergy);
 
-  vec2 floorPos = (uv - vec2(0.5, 0.13)) * vec2(aspect * 0.88, 3.3);
-  float floorMist = exp(-dot(floorPos, floorPos) * 3.4);
-  col += uSkyGlow * floorMist * 0.12;
+  // Diagonal cosmic nebula haze cradling the flowing Milky Way rivers
+  vec2 nebP = vec2((uv.x - 0.5) * aspect + uCamAngles.x * 0.14, uv.y - 0.26 - uCamAngles.y * 0.15);
+  float bandDist = abs(nebP.y - nebP.x * 0.34 - 0.08 * sin(nebP.x * 2.4 + uTime * 0.08));
+  float nebNoise = fbm(nebP * 3.0 + vec2(uTime * 0.015, -uTime * 0.01));
+  float nebMask = exp(-bandDist * bandDist * 6.2) * smoothstep(0.24, 0.84, nebNoise);
+  vec3 nebCol = mix(vec3(0.05, 0.16, 0.44), vec3(0.26, 0.09, 0.38), nebNoise);
+  nebCol = mix(nebCol, vec3(0.40, 0.14, 0.06), smoothstep(0.54, 0.85, fbm(nebP * 4.2 + 3.1)));
+  col += nebCol * nebMask * 0.28;
 
-  // 2. Crisp distant micro starfield
-  vec2 starGrid = floor(uv * vec2(aspect * 220.0, 220.0));
-  vec2 starF = fract(uv * vec2(aspect * 220.0, 220.0)) - 0.5;
+  // Warm peach-amber glow right under the tree vortex eye!
+  float eyeY = aspect < 0.85 ? 0.32 : 0.24;
+  vec2 vortexGlowPos = (uv - vec2(0.5, eyeY)) * vec2(aspect * 1.15, 3.8);
+  float vortexCoreGlow = exp(-dot(vortexGlowPos, vortexGlowPos) * 3.0);
+  col += mix(uSkyGlow, vec3(0.56, 0.28, 0.12), 0.68) * vortexCoreGlow * 0.26;
+
+  // 2. Ultra-fine deep cosmos micro-starfield (matching the pinpoint cosmos in "流动的星河"!)
+  vec2 starGrid = floor(uv * vec2(aspect * 250.0, 250.0));
+  vec2 starF = fract(uv * vec2(aspect * 250.0, 250.0)) - 0.5;
   float starRnd = hash21(starGrid);
-  if (starRnd > 0.989) {
+  if (starRnd > 0.986) {
     float dist = length(starF);
-    float twinkle = 0.38 + 0.62 * sin(uTime * (1.0 + fract(starRnd * 73.1) * 2.5) + starRnd * 100.0);
-    float bright = smoothstep(0.19, 0.0, dist) * twinkle * (0.20 + 0.38 * fract(starRnd * 19.7));
-    vec3 starTint = mix(vec3(0.84, 0.86, 1.0), vec3(0.95, 0.85, 1.0), fract(starRnd * 41.3));
-    col += starTint * bright * smoothstep(0.35, 0.65, uv.y);
+    float twinkle = 0.40 + 0.60 * sin(uTime * (1.0 + fract(starRnd * 73.1) * 2.6) + starRnd * 100.0);
+    float bright = smoothstep(0.20, 0.0, dist) * twinkle * (0.22 + 0.45 * fract(starRnd * 19.7));
+    vec3 starTint = mix(vec3(0.84, 0.90, 1.0), vec3(1.0, 0.88, 0.78), fract(starRnd * 41.3));
+    col += starTint * bright;
   }
 
-  // 3. Sculpted Serpentine Northern Lights Aurora
+  // 3. Sculpted Serpentine Northern Lights Aurora crowning the upper sky
   float pitchOffset = clamp(uCamAngles.y * 0.22, -0.18, 0.18);
   vec2 skyUv = vec2(uv.x, uv.y - pitchOffset);
   vec3 aurora = vec3(0.0);
   if (uAuroraAlpha > 0.001) {
     float boost = 1.0 + uAuroraBoost * 0.95 + uAudioEnergy * 0.32;
-    aurora += evalAuroraRibbon(skyUv, 0.55, 0.64, 0.082, 2.25, -9.0, 0.13, uTime) * 0.86;
-    aurora += evalAuroraRibbon(skyUv, 2.95, 0.72, 0.068, 2.65,  8.5, -0.10, uTime) * 0.62;
-    // Keep starry obsidian sky visible at very top + crisp clearance behind star topper
+    aurora += evalAuroraRibbon(skyUv, 0.55, 0.68, 0.078, 2.25, -9.0, 0.13, uTime) * 0.78;
+    aurora += evalAuroraRibbon(skyUv, 2.95, 0.76, 0.064, 2.65,  8.5, -0.10, uTime) * 0.56;
     float topSkyFade = smoothstep(0.99, 0.82, uv.y);
-    vec2 sd = (uv - vec2(0.50, 0.83)) * vec2(aspect * 1.4, 1.7);
-    float starClear = 1.0 - 0.48 * exp(-dot(sd, sd) * 6.5);
+    vec2 sd = (uv - vec2(0.50, 0.84)) * vec2(aspect * 1.4, 1.7);
+    float starClear = 1.0 - 0.45 * exp(-dot(sd, sd) * 6.5);
     float edgeFade = smoothstep(0.0, 0.07, uv.x) * smoothstep(1.0, 0.93, uv.x);
     col += aurora * uAuroraAlpha * boost * topSkyFade * starClear * (0.40 + 0.60 * edgeFade);
-  }
-
-  // 4. Layered Obsidian Nordic Mountain Silhouettes
-  if (uAuroraAlpha > 0.001) {
-    float mx = (uv.x - 0.5) * aspect * 1.38 + uCamAngles.x * 0.16;
-    float farH = 0.62 + pitchOffset + 0.090 * ridgeNoise(mx * 1.25 + 1.1)
-               - 0.055 * exp(-mx * mx * 2.2);
-    float nearH = 0.54 + pitchOffset + 0.100 * ridgeNoise(mx * 1.65 - 2.4)
-                + 0.062 * smoothstep(0.14, 0.90, abs(mx));
-
-    float farMask = smoothstep(farH + 0.003, farH - 0.003, uv.y);
-    float nearMask = smoothstep(nearH + 0.0025, nearH - 0.0025, uv.y);
-
-    vec3 farCol = mix(vec3(0.015, 0.010, 0.030), vec3(0.005, 0.003, 0.012), smoothstep(farH, farH - 0.28, uv.y));
-    float farRim = exp(-abs(uv.y - farH) * 125.0) * (0.16 + 0.58 * length(aurora));
-    farCol += (uAuroraA * 0.20 + uSkyGlow * 0.28) * farRim;
-
-    vec3 nearCol = mix(vec3(0.008, 0.005, 0.016), vec3(0.002, 0.001, 0.006), smoothstep(nearH, nearH - 0.30, uv.y));
-    float nearRim = exp(-abs(uv.y - nearH) * 150.0) * (0.12 + 0.42 * length(aurora));
-    nearCol += (uAuroraB * 0.14 + uSkyGlow * 0.20) * nearRim;
-
-    col = mix(col, farCol, farMask * uAuroraAlpha * 0.92);
-    col = mix(col, nearCol, nearMask * uAuroraAlpha * 0.985);
   }
 
   fragColor = vec4(max(vec3(0.0), col), 1.0);
@@ -1511,6 +1489,7 @@ layout(location = 1) in vec3 aSwirl;
 layout(location = 2) in vec4 aMeta;
 layout(location = 3) in vec4 aColorRole;
 layout(location = 4) in vec3 aGalaxyPos;
+layout(location = 5) in vec3 aCustomColor;
 
 uniform mat4 uViewProj;
 uniform float uTime;
@@ -1529,6 +1508,13 @@ uniform float uCursorActive;
 uniform vec2 uShockwave;
 uniform float uAuroraAlpha;
 uniform vec3 uPalette[8];
+uniform vec3 uGalaxyTint;
+
+// 12-Node Real-Time GPU 3D Fluid Wake Trail (finger/mouse makes the entire Milky Way dance!)
+uniform vec4 uFluidPos[12]; // xyz = world pos, w = strength (0..1)
+uniform vec4 uFluidVel[12]; // xyz = world velocity, w = influence radius
+// Radial Cosmic Ripple Wave triggered by clicking/tapping anywhere on the galaxy or sky!
+uniform vec4 uRippleOrigin; // xyz = origin, w = age (-1 if inactive)
 
 out vec3 vColor;
 out float vAlpha;
@@ -1549,6 +1535,58 @@ float easeInOutCubic(float t) {
   return t < 0.5 ? 4.0 * t * t * t : 1.0 - pow(max(0.0, -2.0 * t + 2.0), 3.0) * 0.5;
 }
 
+// Evaluate fluid 3D finger/mouse wake turbulence + radial tap ripple on any world point!
+void applyFluidDance(inout vec3 pos, inout vec3 col, inout float brightness, inout float size, float sensitivity) {
+  float totalWake = 0.0;
+  vec3 disp = vec3(0.0);
+
+  for (int i = 0; i < 12; i++) {
+    float str = uFluidPos[i].w;
+    if (str < 0.005) continue;
+    vec3 toP = pos - uFluidPos[i].xyz;
+    float rad = max(uFluidVel[i].w, 1.2);
+    float d2 = dot(toP, toP);
+    float falloff = exp(-d2 / (rad * rad));
+    float w = falloff * str;
+    if (w > 0.004) {
+      vec3 vel = uFluidVel[i].xyz;
+      float vLen = length(vel);
+      // Silky Van-Gogh fluid swirl: drag along finger velocity + tangential curl vortex + graceful 3D lift!
+      vec3 curl = cross(vel, toP) * 0.42;
+      vec3 swirlXZ = vec3(-toP.z, 0.28 * vLen, toP.x) * 0.24;
+      vec3 push = normalize(toP + vec3(0.0001)) * 0.28;
+      disp += (vel * 0.62 + curl + swirlXZ + push) * w * sensitivity;
+      totalWake += w;
+    }
+  }
+
+  if (totalWake > 0.004) {
+    float k = clamp(totalWake, 0.0, 1.0);
+    pos += disp;
+    // Stirred starlight shimmers with rich sapphire / coral / gold iridescence (NEVER blows out white!)
+    vec3 wakeCol = mix(vec3(1.0, 0.48, 0.22), vec3(0.28, 0.78, 1.0), 0.5 + 0.5 * sin(pos.x * 0.9 + uTime * 2.5));
+    col = mix(col, wakeCol, clamp(k * 0.45 * min(sensitivity, 1.0), 0.0, 0.55));
+    brightness *= (1.0 + k * 0.38 * min(sensitivity, 1.0));
+    size *= (1.0 + clamp(k * 0.26 * min(sensitivity, 1.0), 0.0, 0.35));
+  }
+
+  // Radial Cosmic Ripple Wave from tap/click!
+  float rAge = uRippleOrigin.w;
+  if (rAge >= 0.0 && rAge < 2.6) {
+    vec3 dp = pos - uRippleOrigin.xyz;
+    float dist = length(dp);
+    float waveR = rAge * 6.2;
+    float ring = exp(-pow((dist - waveR) * 0.95, 2.0)) * (1.0 - rAge / 2.6);
+    if (ring > 0.005) {
+      pos.y += sin((dist - waveR) * 2.8) * 0.55 * ring * sensitivity;
+      pos.xz += normalize(dp.xz + vec2(0.0001)) * 0.42 * ring * sensitivity;
+      col = mix(col, vec3(1.0, 0.74, 0.38), ring * 0.42 * min(sensitivity, 1.0));
+      brightness *= (1.0 + ring * 0.48 * min(sensitivity, 1.0));
+      size *= (1.0 + ring * 0.25 * min(sensitivity, 1.0));
+    }
+  }
+}
+
 void main() {
   int layer = int(aMeta.x + 0.5);
   float revealStart = aMeta.y;
@@ -1564,45 +1602,45 @@ void main() {
   float alpha = 1.0;
   float size = baseSize;
   float spriteType = 0.0;
-  vec3 col = uPalette[palIdx];
+
+  // Use custom multi-chromatic jewel/galaxy color if provided, subtly harmonized with active theme!
+  bool hasCustomCol = (aCustomColor.r + aCustomColor.g + aCustomColor.b) > 0.001;
+  vec3 col = hasCustomCol ? (aCustomColor * uGalaxyTint) : uPalette[palIdx];
 
   float tw = 0.72 + 0.28 * sin(uTime * twFreq + twPhase);
 
-  // LAYER 0: Ambient Cosmic Drift + Graceful S-Curve Tornado Ribbon
+  // LAYER 0: Ambient Cosmic Drift + Opening S-Curve Tornado Ribbon
   if (layer == 0) {
-    float ang = aSwirl.x + uTime * (0.04 + 0.025 * aSwirl.z);
+    float ang = aSwirl.x + uTime * (0.035 + 0.022 * aSwirl.z);
     float rad = aSwirl.y;
     pos.x = cos(ang) * rad;
     pos.z = sin(ang) * rad;
     pos.y = aTarget.y + sin(uTime * 0.38 + twPhase) * 0.22;
 
-    float vortexT = clamp((uSeqTime - 1.15) / 2.45, 0.0, 1.0);
+    float vortexT = clamp((uSeqTime - 1.10) / 2.40, 0.0, 1.0);
     float vortexFade = smoothstep(0.0, 0.16, vortexT) * (1.0 - smoothstep(0.82, 1.0, vortexT));
     if (vortexFade > 0.001 && aSwirl.z > 0.20) {
       float streamU = fract(aSwirl.z * 3.1 + vortexT * 1.15);
-      float yV = mix(-3.6, 3.75, easeInOutCubic(clamp(vortexT * 0.82 + streamU * 0.34, 0.0, 1.0)));
-      float hNorm = clamp((yV + 3.6) / 7.35, 0.0, 1.0);
+      float yV = mix(-3.6, 3.85, easeInOutCubic(clamp(vortexT * 0.82 + streamU * 0.34, 0.0, 1.0)));
+      float hNorm = clamp((yV + 3.6) / 7.45, 0.0, 1.0);
       float ribbonAngle = yV * 1.65 - uTime * 3.8 + aSwirl.x * 0.45;
-      float ribbonR = (0.14 + 1.15 * pow(max(0.0, sin(hNorm * 3.14159)), 0.75))
+      float ribbonR = (0.14 + 1.25 * pow(max(0.0, sin(hNorm * 3.14159)), 0.75))
                     * (0.28 + 0.72 * (1.0 - smoothstep(0.60, 1.0, vortexT)))
                     * (0.55 + 0.45 * fract(aSwirl.z * 11.7));
       float sBendX = sin(hNorm * 4.4 - 0.8 + vortexT * 2.4) * 1.05 * (1.0 - vortexT * 0.62);
-      vec3 vPos = vec3(
-        cos(ribbonAngle) * ribbonR + sBendX,
-        yV,
-        sin(ribbonAngle) * ribbonR
-      );
+      vec3 vPos = vec3(cos(ribbonAngle) * ribbonR + sBendX, yV, sin(ribbonAngle) * ribbonR);
       pos = mix(pos, vPos, vortexFade * 0.94);
       brightness *= (1.0 + vortexFade * 1.85);
       size *= (1.0 + vortexFade * 0.38);
-      alpha = (0.16 + 0.76 * vortexFade) * tw;
+      alpha = (0.18 + 0.76 * vortexFade) * tw;
     } else {
-      alpha = (0.14 + 0.22 * tw) * smoothstep(0.0, 0.9, uSeqTime);
+      applyFluidDance(pos, col, brightness, size, 1.15);
+      alpha = (0.16 + 0.26 * tw) * smoothstep(0.0, 0.9, uSeqTime);
     }
     spriteType = 0.0;
   }
 
-  // LAYERS 1..5: Tree Foliage, Garland, Pearl Bulbs, Wireframe Ornaments, Copper Trunk
+  // LAYERS 1..5: Ultra-Lush Tree Foliage, 4 Garlands, 520 Jewel Bulbs, Wireframe Ornaments, Copper Trunk
   else if (layer >= 1 && layer <= 5) {
     float p = clamp((uSeqTime - revealStart) / revealDur, 0.0, 1.0);
     if (p <= 0.0001) {
@@ -1621,9 +1659,9 @@ void main() {
       if (layer == 1 || layer == 2) {
         float shrink = mix(0.28, 1.0, e);
         pos.xz = xz * shrink;
-        pos.y = mix(min(pos.y + 1.05, 3.65), pos.y, e);
+        pos.y = mix(min(pos.y + 1.05, 3.80), pos.y, e);
         float frontGlow = sin(p * 3.14159);
-        brightness *= (0.72 + frontGlow * 0.36);
+        brightness *= (0.74 + frontGlow * 0.34);
       } else if (layer == 5) {
         pos.xz = xz * mix(0.3, 1.0, e);
         pos.y = mix(pos.y - 0.4, pos.y, e);
@@ -1637,22 +1675,22 @@ void main() {
     float breath = 1.0 + 0.006 * sin(uTime * 1.2 + pos.y * 0.8);
     pos.xz *= breath;
 
-    float audioPulse = uAudioEnergy * (0.20 + 0.80 * smoothstep(-3.0, 3.5, pos.y));
+    float audioPulse = uAudioEnergy * (0.20 + 0.80 * smoothstep(-3.0, 3.6, pos.y));
     brightness *= (0.88 + 0.22 * wave + audioPulse * 0.42);
 
-    // Radiant pearlescent starlit glow on upper 30% crown (matches ref_crop_tree_top.png!)
     if (layer == 1) {
-      float hNorm = clamp((pos.y + 3.15) / 6.75, 0.0, 1.0);
-      col = mix(col, uPalette[2], pow(hNorm, 1.95) * 0.78);
-      brightness *= (0.84 + pow(hNorm, 2.2) * 0.72);
-      col += uPalette[6] * uStarPulse * 0.26 * pow(hNorm, 1.3);
+      float hNorm = clamp((pos.y + 3.0) / 6.7, 0.0, 1.0);
+      if (!hasCustomCol) {
+        col = mix(col, uPalette[2], pow(hNorm, 2.15) * 0.66);
+      }
+      brightness *= (0.86 + pow(hNorm, 2.2) * 0.56);
+      col += uPalette[6] * uStarPulse * 0.24 * pow(hNorm, 1.3);
+      if (aSwirl.z > 0.92) spriteType = 1.0;
     }
 
     pos.xz = rot2(uTreeSpin) * pos.xz;
 
-    // ------------------------------------------------------------------------
-    // 4-FORM 3D SCULPTURAL PARTICLE MORPHING (Tree -> Galaxy -> Beating Heart -> Crystal Sphere!)
-    // ------------------------------------------------------------------------
+    // 4-FORM 3D SCULPTURAL PARTICLE MORPHING
     if (uGalaxyMorph > 0.001) {
       float gm = easeInOutCubic(uGalaxyMorph);
       vec3 gPos = aGalaxyPos;
@@ -1662,34 +1700,29 @@ void main() {
       float midArc = sin(gm * 3.14159) * 1.45;
       vec3 dirOut = normalize(pos + vec3(0.0001, 0.2, 0.0001));
       pos = mix(pos, gPos, gm) + dirOut * midArc * aSwirl.z;
-      size *= (1.0 + gm * 0.35);
-      brightness *= (1.0 + gm * 0.42);
+      size *= (1.0 + gm * 0.30);
+      brightness *= (1.0 + gm * 0.35);
     }
 
     if (uHeartMorph > 0.001) {
       float hm = easeInOutCubic(uHeartMorph);
-      // Parametric 3D sculptural luminous heart + rose-gold Saturn orbital ring!
       float uH = aSwirl.x;
       float vH = aSwirl.z;
       vec3 hPos;
       if (layer == 2 || (layer == 1 && vH > 0.87)) {
-        // Delicate tilted orbital stardust halo encircling the heart!
         float ringA = uH * 2.0 + uTime * 0.42;
         float ringR = 3.55 + (vH - 0.5) * 0.72;
         vec3 rp = vec3(cos(ringA) * ringR, (vH - 0.5) * 0.14, sin(ringA) * ringR);
-        // Tilt ring 24 degrees
         rp.yz = rot2(0.42) * rp.yz;
         rp.xy = rot2(-0.22) * rp.xy;
         hPos = rp + vec3(0.0, 0.35, 0.0);
       } else {
-        // 3D volumetric parametric heart with smooth even luminosity across lobes & tip
         float tH = uH;
         float st = sin(tH);
         float hx = 16.0 * st * st * st;
         float hy = 13.0 * cos(tH) - 5.0 * cos(2.0 * tH) - 2.0 * cos(3.0 * tH) - cos(4.0 * tH);
         float shell = pow(max(0.0, vH), 0.48);
-        float depthAngle = twPhase;
-        float thickness = (1.0 - shell * 0.42) * 5.8 * sin(depthAngle);
+        float thickness = (1.0 - shell * 0.42) * 5.8 * sin(twPhase);
         float scaleH = 0.185 * (0.48 + 0.52 * shell);
         hPos = vec3(hx * scaleH, hy * scaleH + 0.45, thickness * 0.18 * (0.52 + 0.48 * abs(st)));
         float beat = 1.0 + 0.055 * pow(max(0.0, sin(uTime * 2.6)), 6.0)
@@ -1697,34 +1730,30 @@ void main() {
                          + uAudioEnergy * 0.08;
         hPos *= beat;
         hPos.xz = rot2(uTime * 0.38) * hPos.xz;
-        // Soften particle piling near sin(t)=0 cleft & bottom tip for silky uniform heart glow!
         float tipDamp = smoothstep(0.0, 0.28, abs(st));
         brightness *= (0.46 + 0.54 * tipDamp);
       }
       float midArc = sin(hm * 3.14159) * 1.15;
       vec3 dirOut = normalize(pos + vec3(0.0001, 0.1, 0.0001));
       pos = mix(pos, hPos, hm) + dirOut * midArc * aSwirl.z;
-      // Romantic warm rose-lavender tint shift in Heart mode!
       col = mix(col, mix(uPalette[1], vec3(1.0, 0.56, 0.84), 0.52), hm * 0.65);
-      brightness *= (1.0 + hm * 0.32);
+      brightness *= (1.0 + hm * 0.28);
     }
 
     if (uSphereMorph > 0.001) {
       float sm = easeInOutCubic(uSphereMorph);
-      // Hollow crystalline snowglobe planet with latitude star bands & floating interior flakes!
       float phi = acos(clamp(aSwirl.z * 2.0 - 1.0, -1.0, 1.0));
       float thetaS = aSwirl.x * 3.0 + uTime * 0.28;
       float radS = (layer == 2 || aSwirl.z > 0.72) ? (3.35 + 0.18 * sin(phi * 10.0)) : (3.15 * pow(max(0.0, aSwirl.z), 0.33));
-      vec3 sPos = vec3(
-        sin(phi) * cos(thetaS) * radS,
-        cos(phi) * radS + 0.25,
-        sin(phi) * sin(thetaS) * radS
-      );
+      vec3 sPos = vec3(sin(phi) * cos(thetaS) * radS, cos(phi) * radS + 0.25, sin(phi) * sin(thetaS) * radS);
       sPos.xy = rot2(0.22) * sPos.xy;
       float midArc = sin(sm * 3.14159) * 1.0;
       pos = mix(pos, sPos, sm) + normalize(sPos + vec3(0.001)) * midArc * 0.5;
-      brightness *= (1.0 + sm * 0.28);
+      brightness *= (1.0 + sm * 0.25);
     }
+
+    // Gentle responsive shimmer when finger sweeps past the tree (without over-exposing!)
+    applyFluidDance(pos, col, brightness, size, 0.22);
 
     if (uCursorActive > 0.001) {
       vec3 toP = pos - uCursorWorld;
@@ -1733,35 +1762,34 @@ void main() {
       if (influence > 0.002) {
         vec3 tangent = normalize(vec3(-toP.z, 0.35, toP.x) + vec3(0.001));
         vec3 outward = normalize(toP + vec3(0.0001));
-        pos += (outward * 0.36 + tangent * 0.45) * influence;
-        col = mix(col, uPalette[3] * 1.45, influence * 0.58);
-        brightness += influence * 0.90;
-        size *= (1.0 + influence * 0.45);
+        pos += (outward * 0.30 + tangent * 0.38) * influence;
+        col = mix(col, uPalette[3] * 1.45, influence * 0.52);
+        brightness += influence * 0.80;
+        size *= (1.0 + influence * 0.38);
       }
     }
 
     alpha = smoothstep(0.0, 0.26, p) * tw;
     if (layer == 3) {
-      spriteType = 2.0;
-      float bulbPulse = 0.68 + 0.48 * sin(uTime * (twFreq * 1.3) + twPhase) + uAudioHigh * 0.65;
+      spriteType = aSwirl.z > 0.80 ? 1.0 : 2.0;
+      float bulbPulse = 0.68 + 0.45 * sin(uTime * (twFreq * 1.25) + twPhase) + uAudioHigh * 0.65;
       brightness *= bulbPulse;
-      size *= (0.90 + 0.24 * bulbPulse);
+      size *= (0.90 + 0.22 * bulbPulse);
     } else if (layer == 2) {
       float glint = pow(clamp(0.5 + 0.5 * sin(uTime * 2.6 + pos.y * 2.4 + twPhase), 0.0, 1.0), 4.0);
-      brightness *= (0.96 + glint * 1.15 + uAudioHigh * 0.4);
-      spriteType = glint > 0.76 ? 1.0 : 0.0;
+      brightness *= (0.94 + glint * 1.10 + uAudioHigh * 0.4);
+      spriteType = glint > 0.74 ? 1.0 : 0.0;
     } else if (layer == 4) {
       spriteType = 0.0;
-      brightness *= (1.18 + 0.25 * tw);
+      brightness *= (1.12 + 0.24 * tw);
     } else if (layer == 5) {
-      // Rich warm copper bark (never washed out white)
       spriteType = 0.0;
-      brightness *= 0.88;
+      brightness *= 0.85;
       alpha *= 0.90;
     }
   }
 
-  // LAYER 6: Hollow Double-Outline 5-Pointed Geometric Star Topper (y = 3.96)
+  // LAYER 6: Radiant Double-Outline 5-Pointed Geometric Star Topper (y = 4.12)
   else if (layer == 6) {
     float p = clamp((uSeqTime - revealStart) / revealDur, 0.0, 1.0);
     if (p <= 0.0001) {
@@ -1771,21 +1799,15 @@ void main() {
       return;
     }
     float e = easeOutCubic(p);
-    vec3 starCenter = vec3(0.0, 3.96, 0.0);
+    vec3 starCenter = vec3(0.0, 4.12, 0.0);
     vec3 local = pos - starCenter;
     local.xz = rot2(sin(uTime * 0.52) * 0.18) * local.xz;
     pos = starCenter + local * mix(0.10, 1.0 + 0.035 * sin(uTime * 2.1) + uAudioEnergy * 0.10, e);
-    if (uGalaxyMorph > 0.001) {
-      pos = mix(pos, vec3(0.0, 0.0, 0.0) + local * 1.5, easeInOutCubic(uGalaxyMorph));
-    }
-    if (uHeartMorph > 0.001) {
-      pos = mix(pos, vec3(0.0, 3.65, 0.0) + local * 0.92, easeInOutCubic(uHeartMorph));
-    }
-    if (uSphereMorph > 0.001) {
-      pos = mix(pos, vec3(0.0, 0.25, 0.0) + local * 1.25, easeInOutCubic(uSphereMorph));
-    }
+    if (uGalaxyMorph > 0.001) pos = mix(pos, vec3(0.0, 0.0, 0.0) + local * 1.5, easeInOutCubic(uGalaxyMorph));
+    if (uHeartMorph > 0.001) pos = mix(pos, vec3(0.0, 3.65, 0.0) + local * 0.92, easeInOutCubic(uHeartMorph));
+    if (uSphereMorph > 0.001) pos = mix(pos, vec3(0.0, 0.25, 0.0) + local * 1.25, easeInOutCubic(uSphereMorph));
     float flash = exp(-abs(uSeqTime - revealStart - 0.16) * 4.2) * 1.9 + uStarPulse * 1.25;
-    brightness *= (1.18 + flash + uAudioEnergy * 0.45);
+    brightness *= (1.16 + flash + uAudioEnergy * 0.45);
     alpha = smoothstep(0.0, 0.15, p) * (0.82 + 0.18 * tw);
     spriteType = aSwirl.z > 0.90 ? 1.0 : 0.0;
   }
@@ -1802,14 +1824,14 @@ void main() {
     float t = swAge / 2.1;
     float ringId = aSwirl.y;
     float speedScale = ringId > 0.5 ? 1.0 : 0.58;
-    float radius = (0.22 + easeOutCubic(t) * 9.5 * speedScale) * (0.97 + 0.06 * aSwirl.z);
+    float radius = (0.22 + easeOutCubic(t) * 9.8 * speedScale) * (0.97 + 0.06 * aSwirl.z);
     float ang = aSwirl.x + swAge * (0.35 - ringId * 0.10);
     vec3 ringPos = vec3(
       cos(ang) * radius,
       sin(ang) * radius * 0.16 + (aSwirl.z - 0.5) * 0.05 * t,
       sin(ang) * radius
     );
-    pos = vec3(0.0, 3.96, 0.0) + ringPos;
+    pos = vec3(0.0, 4.12, 0.0) + ringPos;
     float env = smoothstep(0.0, 0.05, t) * (1.0 - smoothstep(0.45, 1.0, t));
     alpha = env * uShockwave.y * (0.72 + 0.28 * tw);
     brightness *= (1.35 + (1.0 - t) * 1.1);
@@ -1830,17 +1852,80 @@ void main() {
                 + 0.32 * cos(x * 0.78 - uTime * 0.16 + aSwirl.y);
     pos.y += waveY + mod(uTime * 0.11 + aSwirl.z, 1.0) * 0.22;
     col = mix(uPalette[7], uPalette[1], clamp((pos.y - 3.2) / 2.6, 0.0, 1.0));
+    applyFluidDance(pos, col, brightness, size, 0.95);
     alpha = uAuroraAlpha * (0.18 + 0.42 * tw) * aSwirl.z;
-    brightness *= (0.72 + uAudioEnergy * 0.35);
+    brightness *= (0.70 + uAudioEnergy * 0.35);
     spriteType = 0.0;
+  }
+
+  // ==========================================================================
+  // LAYER 9: FLOWING ROMANTIC MILKY WAY — VORTEX EYE & 8 BRAIDED SILK RIVERS!
+  // Zero-shear continuous tangential river flow + sculptural tilted vortex basin
+  // + full real-time 3D fluid wake dance when fingers or mouse glide past!
+  // ==========================================================================
+  else if (layer == 9) {
+    float p = clamp((uSeqTime - revealStart) / revealDur, 0.0, 1.0);
+    if (p <= 0.0001) {
+      gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+      gl_PointSize = 0.0;
+      vAlpha = 0.0;
+      return;
+    }
+    float e = easeOutCubic(p);
+    float flowEnv = 1.0;
+
+    if (aSwirl.y >= 0.0) {
+      // 9a & 9c: Concentric Cosmic Vortex Basin (smooth rotational swirl preserves concentric rings!)
+      float rDist = max(length(pos.xz), 0.32);
+      float angSpeed = (0.28 / (0.68 + rDist * 0.42)) + 0.022;
+      float flowAngle = uTime * angSpeed + (1.0 - e) * 1.6;
+      pos.xz = rot2(flowAngle) * pos.xz;
+      // Gentle sculptural bowl tilt toward viewer so the glowing peach-gold eye & cobalt/coral rings open up!
+      pos.y += -pos.z * 0.12;
+      float riverWave = sin(rDist * 0.85 - uTime * 1.25 + aSwirl.x * 2.0);
+      pos.y += riverWave * (0.06 + 0.018 * rDist) + uAudioEnergy * 0.12 * riverWave;
+      pos *= mix(0.68, 1.0, e);
+      float currentPulse = 0.84 + 0.24 * sin(rDist * 1.2 - uTime * 2.0 + twPhase);
+      brightness *= currentPulse * (1.0 + uAudioEnergy * 0.30);
+    } else {
+      // 9b: 8 Sculpted Braided Flowing Rivers — particles visibly STREAM along exact 3D riverbed tangent (aGalaxyPos)!
+      float sRiver = aSwirl.x;
+      float rvId = -aSwirl.y;
+      float flowPhase = fract(sRiver * 1.65 + twPhase * 0.15915 + uTime * 0.085);
+      float flowTravel = (flowPhase - 0.5) * 1.30;
+      flowEnv = mix(0.42, 1.0, sin(flowPhase * 3.14159));
+      pos += aGalaxyPos * flowTravel;
+      // Living liquid-silk undulation + luminous traveling current surges flowing down the waterfalls!
+      float wave = sin(sRiver * 9.0 - uTime * 1.45 + rvId * 1.3);
+      pos.y += wave * 0.13 + uAudioEnergy * 0.14 * wave;
+      pos = mix(pos * 0.76 + vec3(0.0, -0.8, 0.0), pos, e);
+      float surge = 0.80 + 0.32 * sin(sRiver * 14.0 - uTime * 2.3 + twPhase);
+      brightness *= surge * (1.0 + uAudioEnergy * 0.32);
+    }
+
+    // Expand grandly when user triggers Galaxy Morph mode!
+    if (uGalaxyMorph > 0.001) {
+      float gm = easeInOutCubic(uGalaxyMorph);
+      pos.y = mix(pos.y, pos.y * 0.52 + 0.5, gm);
+      brightness *= (1.0 + gm * 0.30);
+    }
+
+    // FULL-POWER FLUID FINGER/MOUSE DANCE! Stirring the Milky Way creates lush vortices & luminous wakes!
+    applyFluidDance(pos, col, brightness, size, 1.75);
+
+    alpha = smoothstep(0.0, 0.35, p) * flowEnv * (0.82 + 0.18 * tw);
+    // 3-tier painterly sprites: 1.0 = 4-point diamond starburst, 3.0 = velvet oil-silk stroke, 0.0 = diamond dust!
+    if (aSwirl.z > 0.92) spriteType = 1.0;
+    else if (aSwirl.z < 0.36) spriteType = 3.0;
+    else spriteType = 0.0;
   }
 
   vec4 clipPos = uViewProj * vec4(pos, 1.0);
   gl_Position = clipPos;
 
   float depth = max(clipPos.w, 0.5);
-  float ptSize = size * (uViewportHeight / 720.0) * uPixelRatio * (16.4 / depth);
-  gl_PointSize = clamp(ptSize, 1.0, 56.0 * uPixelRatio);
+  float ptSize = size * (uViewportHeight / 720.0) * uPixelRatio * (16.8 / depth);
+  gl_PointSize = clamp(ptSize, 1.0, 58.0 * uPixelRatio);
 
   vColor = max(vec3(0.0), col * brightness);
   vAlpha = clamp(alpha, 0.0, 1.0);
@@ -1868,22 +1953,31 @@ void main() {
   vec3 col = vColor;
 
   if (vSpriteType < 0.5) {
-    float core = exp(-r2 * 10.5);
-    float halo = exp(-r2 * 2.9) * 0.34;
+    // Crisp pinpoint jewel dust — preserves DEEP cobalt blue, fiery coral-orange, emerald & royal amethyst saturation!
+    float core = exp(-r2 * 12.5);
+    float halo = exp(-r2 * 3.0) * 0.32;
     shape = core + halo;
-    col = mix(col, vec3(1.0, 0.98, 1.0) * length(vColor) * 0.68, core * 0.42);
+    col = mix(col, vec3(1.0, 0.98, 1.0) * length(vColor) * 0.58, core * 0.14);
   } else if (vSpriteType < 1.5) {
-    float core = exp(-r2 * 11.0);
-    float crossX = exp(-abs(p.y) * 15.0) * exp(-abs(p.x) * 2.6);
-    float crossY = exp(-abs(p.x) * 15.0) * exp(-abs(p.y) * 2.6);
-    shape = core + (crossX + crossY) * 0.68 + exp(-r2 * 3.0) * 0.26;
-    col = mix(col, vec3(1.0), core * 0.58);
+    // Razor-sharp 4-point Tiffany diamond diffraction flare (matching "流动的星河" sparkling gems!)
+    float core = exp(-r2 * 15.0);
+    float crossX = exp(-abs(p.y) * 19.0) * exp(-abs(p.x) * 2.4);
+    float crossY = exp(-abs(p.x) * 19.0) * exp(-abs(p.y) * 2.4);
+    float diag = exp(-abs(p.x - p.y) * 16.0) * exp(-abs(p.x + p.y) * 5.0) * 0.25
+               + exp(-abs(p.x + p.y) * 16.0) * exp(-abs(p.x - p.y) * 5.0) * 0.25;
+    shape = core * 1.15 + (crossX + crossY) * 0.78 + diag + exp(-r2 * 3.4) * 0.24;
+    col = mix(col, vec3(1.0, 0.99, 1.0) * 1.25, core * 0.68);
+  } else if (vSpriteType < 2.5) {
+    // Jewel fairy bulb with bright pinpoint center + soft cinema bokeh aura
+    float core = smoothstep(0.38, 0.0, r);
+    float innerGlow = exp(-r2 * 5.0) * 0.68;
+    float outerHalo = exp(-r2 * 1.7) * 0.26;
+    shape = core * 1.10 + innerGlow + outerHalo;
+    col = mix(col, vec3(1.0, 0.99, 1.0) * 1.35, core * 0.72);
   } else {
-    float core = smoothstep(0.42, 0.0, r);
-    float innerGlow = exp(-r2 * 4.5) * 0.72;
-    float outerHalo = exp(-r2 * 1.55) * 0.28;
-    shape = core * 1.15 + innerGlow + outerHalo;
-    col = mix(col, vec3(1.0, 0.99, 1.0) * 1.45, core * 0.78);
+    // Soft painted velvet-silk oil stroke (zero white washout -> rich cobalt/coral/emerald/gold cosmic ribbons!)
+    float silk = exp(-r2 * 2.6) * (1.0 - r2);
+    shape = silk * 0.74;
   }
 
   float a = shape * vAlpha;
@@ -1923,7 +2017,7 @@ void main() {
     vec4 clipPos = uViewProj * vec4(aPos, 1.0);
     gl_Position = clipPos;
     float depth = max(clipPos.w, 0.5);
-    gl_PointSize = clamp(aSize * (uViewportHeight / 720.0) * uPixelRatio * (16.4 / depth), 1.0, 56.0 * uPixelRatio);
+    gl_PointSize = clamp(aSize * (uViewportHeight / 720.0) * uPixelRatio * (16.8 / depth), 1.0, 56.0 * uPixelRatio);
   }
   vColor = max(vec3(0.0), aColor);
   vAlpha = clamp(aAlpha, 0.0, 1.0);
@@ -1941,7 +2035,7 @@ uniform float uThreshold;
 void main() {
   vec3 c = max(vec3(0.0), texture(uScene, vUv).rgb);
   float luma = dot(c, vec3(0.2126, 0.7152, 0.0722));
-  float soft = smoothstep(uThreshold * 0.55, uThreshold * 1.45, luma);
+  float soft = smoothstep(uThreshold * 0.58, uThreshold * 1.48, luma);
   fragColor = vec4(c * soft, 1.0);
 }
 `;
@@ -1994,7 +2088,6 @@ vec3 acesToneMap(vec3 x) {
   return clamp((x * (a * x + b)) / (x * (c * x + d) + e), 0.0, 1.0);
 }
 
-// Triangular noise dither to completely eliminate dark-sky 8-bit banding!
 float dither(vec2 p) {
   float n = fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453);
   return (n - 0.5) / 255.0;
@@ -2005,16 +2098,16 @@ void main() {
   vec3 tight = max(vec3(0.0), texture(uBloomTight, vUv).rgb);
   vec3 wide = max(vec3(0.0), texture(uBloomWide, vUv).rgb);
 
-  vec3 hdr = scene + (tight * 0.65 + wide * 0.48) * uBloomStrength;
+  vec3 hdr = scene + (tight * 0.62 + wide * 0.44) * uBloomStrength;
   hdr *= uExposure;
 
   vec3 mapped = acesToneMap(hdr);
 
-  vec2 d = (vUv - 0.5) * vec2(1.12, 1.04);
-  float vig = 1.0 - dot(d, d) * 0.34;
-  mapped *= clamp(vig, 0.70, 1.0);
+  vec2 d = (vUv - 0.5) * vec2(1.10, 1.04);
+  float vig = 1.0 - dot(d, d) * 0.30;
+  mapped *= clamp(vig, 0.72, 1.0);
 
-  mapped = pow(max(mapped, vec3(0.0)), vec3(1.0 / 1.05));
+  mapped = pow(max(mapped, vec3(0.0)), vec3(1.0 / 1.04));
   mapped += dither(gl_FragCoord.xy);
   fragColor = vec4(clamp(mapped, 0.0, 1.0), 1.0);
 }
@@ -2023,93 +2116,99 @@ void main() {
 
 // --- geometry.js ---
 // ============================================================================
-// Procedural 3D Geometry & Theme Palettes for Violet Noel Christmas Tree
-// Exact 1:1 structural fidelity + 6 GPU-morphable palettes + Galaxy morph
+// Procedural 3D Geometry & Theme Palettes — Violet Noel × Flowing Romantic Galaxy
+// - Ultra-lush 42-whorl weeping starlight pine (~80,000 fine particles)
+// - 4 opulent jewel garlands + 520 jewel fairy lights + 4-point diamond glints
+// - 44,000-particle Multi-Chromatic Flowing Milky Way Vortex & 7 Braided Rivers
+//   (inspired by "流动的星河": glowing warm core basin + sapphire/coral/emerald/gold/silver streams!)
 // ============================================================================
 
 const THEMES = {
   violet: {
     id: 'violet',
-    name: '暗夜丁香紫',
-    subtitle: '原版复刻 · Violet Noel',
-    swatch: ['#c5a3ff', '#6c44ab', '#e6b78a'],
-    skyTop: [0.008, 0.004, 0.018],
-    skyGlow: [0.18, 0.09, 0.32],
-    auroraA: [0.18, 0.88, 0.68],
-    auroraB: [0.18, 0.54, 0.74],
-    auroraC: [0.42, 0.24, 0.76],
+    name: '星河丁香紫',
+    subtitle: '流动星河 · Violet Noel',
+    swatch: ['#c58fff', '#3a78ff', '#ff8d5c'],
+    skyTop: [0.007, 0.004, 0.018],
+    skyGlow: [0.22, 0.09, 0.40],
+    auroraA: [0.18, 0.90, 0.72],
+    auroraB: [0.22, 0.52, 0.88],
+    auroraC: [0.54, 0.24, 0.88],
+    galaxyTint: [1.0, 1.0, 1.0],
     palette: [
-      [0.34, 0.20, 0.62], // 0: Deep Foliage Violet
-      [0.64, 0.48, 0.88], // 1: Mid Foliage Lavender
-      [0.95, 0.90, 1.00], // 2: Bright Frost Spine / Tip
-      [0.96, 0.73, 0.50], // 3: Rose-Gold Garland
+      [0.32, 0.10, 0.74], // 0: Deep Royal Amethyst Core
+      [0.64, 0.38, 0.98], // 1: Luminous Orchid Lavender
+      [0.98, 0.92, 1.00], // 2: Diamond Frost Tip
+      [1.00, 0.72, 0.44], // 3: Champagne Rose-Gold Garland
       [1.00, 0.96, 1.00], // 4: Pearl Fairy Bulbs
-      [0.86, 0.50, 0.28], // 5: Burnished Copper Trunk
-      [1.00, 0.96, 1.00], // 6: Star & Shockwave
-      [0.24, 0.88, 0.72], // 7: Aurora Shimmer Dust
+      [0.88, 0.48, 0.24], // 5: Burnished Copper Trunk
+      [1.00, 0.96, 1.00], // 6: Star Topper & Shockwave
+      [0.24, 0.90, 0.76], // 7: Aurora Shimmer Dust
     ],
-    greetingColor: [0.95, 0.91, 1.0],
+    greetingColor: [0.97, 0.92, 1.0],
     fireworkColors: [
-      [0.80, 0.60, 1.00],
-      [0.98, 0.74, 0.58],
-      [0.35, 0.95, 0.82],
-      [1.00, 0.94, 1.00],
+      [0.82, 0.56, 1.00],
+      [1.00, 0.64, 0.42],
+      [0.32, 0.94, 0.84],
+      [0.42, 0.74, 1.00],
     ],
   },
   champagne: {
     id: 'champagne',
     name: '香槟玫瑰金',
     subtitle: 'Champagne Rose',
-    swatch: ['#ffe0b8', '#d98c72', '#fff3e2'],
-    skyTop: [0.024, 0.012, 0.022],
-    skyGlow: [0.34, 0.16, 0.14],
-    auroraA: [0.92, 0.62, 0.50],
-    auroraB: [0.76, 0.42, 0.62],
-    auroraC: [0.42, 0.24, 0.55],
+    swatch: ['#ffe0b8', '#e67858', '#fff3e2'],
+    skyTop: [0.022, 0.010, 0.020],
+    skyGlow: [0.36, 0.16, 0.14],
+    auroraA: [0.96, 0.62, 0.48],
+    auroraB: [0.78, 0.42, 0.64],
+    auroraC: [0.44, 0.22, 0.58],
+    galaxyTint: [1.08, 0.96, 0.84],
     palette: [
-      [0.62, 0.34, 0.28],
-      [0.88, 0.64, 0.48],
-      [1.00, 0.94, 0.86],
-      [1.00, 0.84, 0.52],
-      [1.00, 0.96, 0.90],
-      [0.66, 0.36, 0.20],
-      [1.00, 0.95, 0.85],
-      [0.96, 0.68, 0.56],
-    ],
-    greetingColor: [1.0, 0.91, 0.82],
-    fireworkColors: [
-      [1.00, 0.82, 0.55],
-      [0.98, 0.62, 0.65],
+      [0.66, 0.30, 0.24],
+      [0.94, 0.64, 0.46],
       [1.00, 0.95, 0.86],
-      [0.88, 0.68, 0.98],
+      [1.00, 0.82, 0.46],
+      [1.00, 0.96, 0.90],
+      [0.70, 0.36, 0.18],
+      [1.00, 0.95, 0.84],
+      [0.98, 0.68, 0.54],
+    ],
+    greetingColor: [1.0, 0.92, 0.82],
+    fireworkColors: [
+      [1.00, 0.82, 0.52],
+      [1.00, 0.58, 0.56],
+      [1.00, 0.95, 0.86],
+      [0.90, 0.68, 1.00],
     ],
   },
   arctic: {
     id: 'arctic',
     name: '冰晶极光蓝',
     subtitle: 'Arctic Frost',
-    swatch: ['#a8e8ff', '#3876c4', '#6cf5d8'],
-    skyTop: [0.008, 0.016, 0.036],
-    skyGlow: [0.08, 0.22, 0.40],
-    auroraA: [0.22, 0.94, 0.78],
-    auroraB: [0.24, 0.68, 0.98],
-    auroraC: [0.48, 0.38, 0.94],
+    swatch: ['#a8e8ff', '#3274d8', '#6cf5d8'],
+    skyTop: [0.006, 0.015, 0.036],
+    skyGlow: [0.08, 0.24, 0.44],
+    auroraA: [0.22, 0.96, 0.80],
+    auroraB: [0.24, 0.68, 1.00],
+    auroraC: [0.50, 0.38, 0.96],
+    galaxyTint: [0.84, 0.98, 1.12],
     palette: [
-      [0.18, 0.40, 0.76],
-      [0.48, 0.78, 0.98],
+      [0.16, 0.40, 0.82],
+      [0.46, 0.78, 1.00],
       [0.92, 0.98, 1.00],
       [0.72, 0.96, 0.94],
       [0.95, 0.99, 1.00],
-      [0.52, 0.62, 0.78],
+      [0.52, 0.64, 0.82],
       [0.92, 0.98, 1.00],
-      [0.32, 0.95, 0.84],
+      [0.32, 0.96, 0.86],
     ],
-    greetingColor: [0.88, 0.96, 1.0],
+    greetingColor: [0.88, 0.97, 1.0],
     fireworkColors: [
       [0.48, 0.88, 1.00],
       [0.32, 0.98, 0.82],
       [0.95, 0.98, 1.00],
-      [0.70, 0.65, 1.00],
+      [0.72, 0.64, 1.00],
     ],
   },
   emerald: {
@@ -2117,26 +2216,27 @@ const THEMES = {
     name: '森屿翡翠金',
     subtitle: 'Emerald Classic',
     swatch: ['#5ee0a4', '#1d6b52', '#ffd178'],
-    skyTop: [0.008, 0.020, 0.022],
-    skyGlow: [0.07, 0.26, 0.20],
-    auroraA: [0.24, 0.92, 0.62],
-    auroraB: [0.18, 0.66, 0.72],
-    auroraC: [0.76, 0.56, 0.28],
+    skyTop: [0.007, 0.020, 0.022],
+    skyGlow: [0.08, 0.28, 0.22],
+    auroraA: [0.24, 0.94, 0.64],
+    auroraB: [0.18, 0.68, 0.74],
+    auroraC: [0.80, 0.56, 0.26],
+    galaxyTint: [0.90, 1.06, 0.94],
     palette: [
-      [0.12, 0.48, 0.34],
-      [0.34, 0.78, 0.56],
-      [0.86, 0.98, 0.90],
-      [1.00, 0.80, 0.42],
+      [0.10, 0.48, 0.34],
+      [0.32, 0.82, 0.56],
+      [0.88, 0.99, 0.90],
+      [1.00, 0.80, 0.38],
       [1.00, 0.94, 0.82],
-      [0.76, 0.44, 0.22],
+      [0.78, 0.44, 0.20],
       [1.00, 0.94, 0.76],
-      [0.34, 0.92, 0.68],
+      [0.34, 0.94, 0.68],
     ],
-    greetingColor: [0.98, 0.93, 0.80],
+    greetingColor: [0.98, 0.94, 0.80],
     fireworkColors: [
-      [1.00, 0.82, 0.42],
-      [0.38, 0.96, 0.68],
-      [1.00, 0.48, 0.52],
+      [1.00, 0.82, 0.40],
+      [0.38, 0.98, 0.68],
+      [1.00, 0.46, 0.48],
       [1.00, 0.96, 0.88],
     ],
   },
@@ -2145,25 +2245,26 @@ const THEMES = {
     name: '樱花粉雪夜',
     subtitle: 'Sakura Snow',
     swatch: ['#ffb8d8', '#b85086', '#ffe4b8'],
-    skyTop: [0.022, 0.010, 0.026],
-    skyGlow: [0.34, 0.12, 0.26],
-    auroraA: [0.96, 0.56, 0.78],
-    auroraB: [0.68, 0.44, 0.92],
-    auroraC: [0.36, 0.68, 0.88],
+    skyTop: [0.022, 0.009, 0.026],
+    skyGlow: [0.36, 0.12, 0.28],
+    auroraA: [0.98, 0.56, 0.80],
+    auroraB: [0.70, 0.44, 0.94],
+    auroraC: [0.36, 0.68, 0.90],
+    galaxyTint: [1.08, 0.90, 1.04],
     palette: [
-      [0.64, 0.26, 0.48],
-      [0.94, 0.58, 0.78],
-      [1.00, 0.92, 0.96],
-      [1.00, 0.82, 0.62],
+      [0.68, 0.24, 0.50],
+      [0.96, 0.58, 0.80],
+      [1.00, 0.93, 0.97],
+      [1.00, 0.82, 0.60],
       [1.00, 0.96, 0.98],
-      [0.78, 0.48, 0.38],
+      [0.80, 0.48, 0.36],
       [1.00, 0.94, 0.98],
-      [0.98, 0.62, 0.82],
+      [0.98, 0.62, 0.84],
     ],
-    greetingColor: [1.0, 0.89, 0.95],
+    greetingColor: [1.0, 0.90, 0.96],
     fireworkColors: [
       [1.00, 0.62, 0.82],
-      [1.00, 0.84, 0.64],
+      [1.00, 0.84, 0.62],
       [0.82, 0.68, 1.00],
       [1.00, 0.96, 0.98],
     ],
@@ -2172,28 +2273,29 @@ const THEMES = {
     id: 'nebula',
     name: '星云幻彩',
     subtitle: 'Nebula Prism',
-    swatch: ['#b284ff', '#3be8c8', '#ff80b5'],
-    skyTop: [0.012, 0.008, 0.030],
-    skyGlow: [0.20, 0.14, 0.42],
-    auroraA: [0.22, 0.95, 0.80],
-    auroraB: [0.88, 0.42, 0.86],
-    auroraC: [0.38, 0.46, 0.98],
+    swatch: ['#b284ff', '#3be8c8', '#ff7048'],
+    skyTop: [0.010, 0.007, 0.028],
+    skyGlow: [0.22, 0.14, 0.44],
+    auroraA: [0.22, 0.96, 0.82],
+    auroraB: [0.90, 0.42, 0.88],
+    auroraC: [0.38, 0.48, 1.00],
+    galaxyTint: [1.06, 1.04, 1.08],
     palette: [
-      [0.34, 0.26, 0.82],
-      [0.82, 0.44, 0.88],
-      [0.72, 0.98, 0.96],
-      [1.00, 0.72, 0.56],
+      [0.34, 0.26, 0.86],
+      [0.86, 0.44, 0.92],
+      [0.74, 0.98, 0.98],
+      [1.00, 0.68, 0.46],
       [1.00, 0.96, 1.00],
-      [0.72, 0.46, 0.76],
+      [0.74, 0.46, 0.78],
       [0.96, 0.98, 1.00],
-      [0.36, 0.96, 0.88],
+      [0.36, 0.98, 0.88],
     ],
-    greetingColor: [0.90, 0.95, 1.0],
+    greetingColor: [0.92, 0.96, 1.0],
     fireworkColors: [
       [0.40, 0.98, 0.86],
-      [0.98, 0.48, 0.84],
+      [1.00, 0.48, 0.78],
       [0.64, 0.58, 1.00],
-      [1.00, 0.86, 0.56],
+      [1.00, 0.72, 0.36],
     ],
   },
 };
@@ -2202,12 +2304,11 @@ const PRESET_WISHES = [
   { author: '圣诞星尘', title: '平安夜序章', text: '愿你眼里总有星光，心里常住温柔，岁岁平安。' },
   { author: '极光邮差', title: '一封雪夜来信', text: '所有的不期而遇，都在这个紫色圣诞夜悄悄靠近。' },
   { author: 'noel.js', title: '代码里的浪漫', text: 'const wish = await star.grant(you); // 永远闪闪发光' },
-  { author: '八音盒精灵', title: '冬日好运签', text: '今年所有遗憾，都会变成明年惊喜的铺垫。' },
+  { author: '流动的星河', title: '指尖星河', text: '用手指划过脚下与夜空的银河，看万千星流为你起舞。' },
   { author: '玫瑰金彩带', title: '松枝间的小秘密', text: '点击夜空放一场极光烟花，或者按下空格召唤整片星河！' },
-  { author: '水晶挂饰', title: '紫色偏爱', text: '你喜欢紫色吗？这一整棵发光的紫色圣诞树，送给你。' },
+  { author: '水晶挂饰', title: '紫色偏爱', text: '你喜欢紫色吗？这一整棵发光的紫色圣诞树和漫天银河，送给你。' },
 ];
 
-// Deterministic seeded PRNG so tree silhouette is artistically balanced every run
 function createRng(seed = 20261225) {
   let s = seed >>> 0;
   return () => {
@@ -2218,22 +2319,57 @@ function createRng(seed = 20261225) {
   };
 }
 
-// Compute graceful spiral galaxy target coordinate for a particle
-function makeGalaxyPos(rng, idxNorm) {
-  const armCount = 3;
+function clamp(v, lo, hi) {
+  return v < lo ? lo : v > hi ? hi : v;
+}
+
+function lerp(a, b, t) {
+  return a + (b - a) * t;
+}
+
+function makeGalaxyPos(rng) {
+  const armCount = 4;
   const arm = Math.floor(rng() * armCount);
-  const r = Math.pow(rng(), 0.72) * 6.8 + 0.15;
-  const spin = r * 1.18 + (arm / armCount) * Math.PI * 2;
-  const spread = (rng() - 0.5) * (0.48 + r * 0.20);
+  const r = Math.pow(rng(), 0.70) * 7.6 + 0.15;
+  const spin = r * 1.15 + (arm / armCount) * Math.PI * 2;
+  const spread = (rng() - 0.5) * (0.45 + r * 0.18);
   const angle = spin + spread;
-  const yThickness = (rng() - 0.5) * (1.15 * Math.exp(-r * 0.34) + 0.16);
-  // Slight cosmic tilt
+  const yThickness = (rng() - 0.5) * (1.10 * Math.exp(-r * 0.34) + 0.16);
   const x = Math.cos(angle) * r;
   const z = Math.sin(angle) * r;
   const tilt = 0.36;
   const yt = yThickness * Math.cos(tilt) - z * Math.sin(tilt);
   const zt = yThickness * Math.sin(tilt) + z * Math.cos(tilt);
-  return [x, yt + 0.3, zt];
+  return [x, yt + 0.25, zt];
+}
+
+// Iridescent Flowing Milky Way Palette (matching "流动的星河" reference painting!)
+// Richly saturated oil-on-velvet striations: ultramarine cobalt, fiery sunset vermilion, emerald teal, molten gold & silver
+function sampleRiverBandColor(bandPos, rng) {
+  const b = ((bandPos % 1) + 1) % 1;
+  const j = (rng() - 0.5) * 0.06;
+  if (b < 0.24) {
+    // Deep Royal Ultramarine Cobalt Stream (signature sapphire ocean ribbon!)
+    return [clamp(0.08 + j, 0.03, 0.26), clamp(0.36 + j, 0.20, 0.62), clamp(1.00 + j, 0.85, 1.0)];
+  }
+  if (b < 0.36) {
+    // Luminous Diamond Ice-Silver Crest
+    return [clamp(0.86 + j, 0.74, 1.0), clamp(0.93 + j, 0.84, 1.0), 1.0];
+  }
+  if (b < 0.58) {
+    // Fiery Sunset Vermilion / Coral-Orange Ribbon (signature glowing flame accent of "流动的星河"!)
+    return [1.0, clamp(0.28 + j, 0.14, 0.46), clamp(0.06 + j, 0.02, 0.18)];
+  }
+  if (b < 0.74) {
+    // Molten Champagne Amber-Gold
+    return [1.0, clamp(0.72 + j, 0.56, 0.88), clamp(0.22 + j, 0.12, 0.40)];
+  }
+  if (b < 0.88) {
+    // Aurora Emerald / Seafoam Turquoise Vein
+    return [clamp(0.06 + j, 0.02, 0.22), clamp(0.85 + j, 0.66, 0.98), clamp(0.62 + j, 0.44, 0.82)];
+  }
+  // Royal Amethyst Violet Bridge (harmonizes with our Purple Christmas Tree!)
+  return [clamp(0.60 + j, 0.44, 0.82), clamp(0.26 + j, 0.14, 0.48), 1.0];
 }
 
 function buildSceneGeometry() {
@@ -2244,6 +2380,7 @@ function buildSceneGeometry() {
   const metas = [];
   const colorRoles = [];
   const galaxyPositions = [];
+  const customColors = [];
   const ornamentAnchors = [];
 
   function pushParticle(
@@ -2251,117 +2388,124 @@ function buildSceneGeometry() {
     swA, swR, swSeed,
     layer, revealStart, revealDur, baseSize,
     palIdx, brightness, twFreq, twPhase,
+    customCol = null,
     galPos = null
   ) {
     targets.push(tx, ty, tz);
     swirls.push(swA, swR, swSeed);
     metas.push(layer, revealStart, revealDur, baseSize);
     colorRoles.push(palIdx, brightness, twFreq, twPhase);
-    const gp = galPos || makeGalaxyPos(rng, 0);
+    if (customCol) {
+      customColors.push(customCol[0], customCol[1], customCol[2]);
+    } else {
+      customColors.push(0.0, 0.0, 0.0);
+    }
+    const gp = galPos || makeGalaxyPos(rng);
     galaxyPositions.push(gp[0], gp[1], gp[2]);
   }
 
-  // Tree geometry constants (calibrated to ref_final.png proportions!)
-  const TREE_TOP_Y = 3.52;
-  const TREE_BOT_Y = -3.12;
-  const TREE_H = TREE_TOP_Y - TREE_BOT_Y; // 6.64
-  const BASE_RADIUS = 2.62;
+  // Fuller, more regal Christmas Tree proportions!
+  const TREE_TOP_Y = 3.68;
+  const TREE_BOT_Y = -2.98;
+  const TREE_H = TREE_TOP_Y - TREE_BOT_Y; // 6.66
+  const BASE_RADIUS = 2.98; // Significantly fuller, lush royal skirt (was 2.62)
 
   function treeOuterRadius(hNorm) {
-    // Organic evergreen flare: slightly slender near apex, gracefully full at skirt
-    return 0.06 + BASE_RADIUS * Math.pow(hNorm, 0.87);
+    // Lush layered evergreen fullness: graceful spire at top, opulent sweeping skirt at base
+    const tierBounce = 1.0 + 0.055 * Math.sin(hNorm * Math.PI * 15.0);
+    return (0.07 + BASE_RADIUS * Math.pow(hNorm, 0.83)) * tierBounce;
   }
 
   // ==========================================================================
-  // LAYER 0: Ambient Cosmic Drift + Wind Vortex Ribbon (2,800 particles)
+  // LAYER 0: Ambient Deep Cosmic Starfield + Opening Wind Vortex (3,400 particles)
   // ==========================================================================
-  for (let i = 0; i < 2800; i++) {
+  for (let i = 0; i < 3400; i++) {
     const ang = rng() * Math.PI * 2;
-    const rad = 1.6 + Math.pow(rng(), 0.7) * 7.8;
-    const y = (rng() - 0.48) * 8.4;
+    const rad = 2.0 + Math.pow(rng(), 0.68) * 9.5;
+    const y = (rng() - 0.44) * 10.0;
     const seed = rng();
     const pal = seed > 0.65 ? 2 : (seed > 0.25 ? 1 : 0);
+    const tint = seed > 0.88 ? [1.0, 0.86, 0.64] : (seed > 0.78 ? [0.68, 0.86, 1.0] : null);
     pushParticle(
       Math.cos(ang) * rad, y, Math.sin(ang) * rad,
       ang, rad, seed,
-      0, 0.0, 0.8, 1.3 + rng() * 1.6,
-      pal, 0.45 + rng() * 0.75, 1.0 + rng() * 2.5, rng() * 6.28
+      0, 0.0, 0.8, 1.15 + rng() * 1.45,
+      pal, 0.42 + rng() * 0.65, 1.0 + rng() * 2.4, rng() * 6.28,
+      tint
     );
   }
 
   // ==========================================================================
-  // LAYER 1: Sculpted Sweeping Weeping Pine Bough Filaments (~46,000 particles)
-  // High-contrast flowing silk bough veins + feathery sprays + deep violet body
+  // LAYER 1: ULTRA-LUSH 42-WHORL WEEPING STARLIGHT PINE (~64,000 particles!)
   // ==========================================================================
-  const WHORLS = 28;
+  const WHORLS = 42;
   for (let w = 0; w < WHORLS; w++) {
-    const hNorm = (w + 0.3) / WHORLS;
+    const hNorm = (w + 0.28) / WHORLS;
     const whorlY = TREE_TOP_Y - hNorm * TREE_H;
     const maxR = treeOuterRadius(hNorm);
-    const branchCount = Math.round(4 + hNorm * 6);
-    const whorlBaseAngle = w * 2.399963 + (rng() - 0.5) * 0.28;
+    const branchCount = Math.round(5 + hNorm * 8); // 5 at apex -> 13 lush boughs at skirt!
+    const whorlBaseAngle = w * 2.399963 + (rng() - 0.5) * 0.24;
 
     for (let b = 0; b < branchCount; b++) {
-      const bAngle = whorlBaseAngle + (b / branchCount) * Math.PI * 2 + (rng() - 0.5) * 0.26;
-      const bLen = maxR * (0.82 + rng() * 0.28);
-      // Graceful weeping pine droop tapering off near bottom skirt so copper trunk stands clean!
-      const bottomClamp = 1.0 - 0.58 * Math.pow(Math.max(0, (hNorm - 0.72) / 0.28), 1.6);
-      const droopAmt = (0.16 + hNorm * 0.68) * bottomClamp * (0.82 + rng() * 0.34);
-      // Signature flowing tangential curl creates those unmistakable luminous pine silk ribbons!
-      const swirlTwist = (0.48 + hNorm * 0.48) * (rng() > 0.14 ? 1 : -0.7);
-      // Organic per-branch staggered timing so top-down growth looks like living silk tendrils!
-      const revealBase = 3.25 + hNorm * 2.70 + (b / branchCount) * 0.18 + rng() * 0.28;
+      const bAngle = whorlBaseAngle + (b / branchCount) * Math.PI * 2 + (rng() - 0.5) * 0.22;
+      const bLen = maxR * (0.84 + rng() * 0.24);
+      const bottomClamp = 1.0 - 0.52 * Math.pow(Math.max(0, (hNorm - 0.74) / 0.26), 1.6);
+      const droopAmt = (0.16 + hNorm * 0.68) * bottomClamp * (0.84 + rng() * 0.30);
+      const swirlTwist = (0.42 + hNorm * 0.46) * (rng() > 0.14 ? 1 : -0.65);
+      const revealBase = 3.10 + hNorm * 2.65 + (b / branchCount) * 0.16 + rng() * 0.24;
 
-      // 1a. Sculpted Razor-Clean Luminous Spine Ribbon (tightly packed silk light!)
-      const spineSteps = Math.round(38 + hNorm * 58);
+      // 1a. Crisp Luminous Silk Bough Spine
+      const spineSteps = Math.round(30 + hNorm * 46);
       for (let s = 0; s < spineSteps; s++) {
         const u = (s + rng() * 0.45) / spineSteps;
         const r = u * bLen;
         const theta = bAngle + swirlTwist * Math.pow(u, 1.32);
-        const droop = -droopAmt * Math.pow(u, 1.55) + droopAmt * 0.18 * Math.pow(u, 3.8);
-        // Tighter filament cross-section so each sweeping bough reads cleanly like silk!
+        const droop = -droopAmt * Math.pow(u, 1.52) + droopAmt * 0.20 * Math.pow(u, 3.6);
         const jitter = 0.012 + u * 0.032;
         const px = Math.cos(theta) * r + (rng() - 0.5) * jitter;
         const pz = Math.sin(theta) * r + (rng() - 0.5) * jitter;
-        const py = whorlY + droop + (rng() - 0.5) * jitter * 0.72;
+        const py = whorlY + droop + (rng() - 0.5) * jitter * 0.70;
 
         const isTip = u > 0.80;
-        const pal = isTip ? 2 : (u > 0.38 ? 2 : 1);
-        const bright = (isTip ? 1.32 : 0.72 + u * 0.54) * (0.86 + rng() * 0.30);
-        const size = (isTip ? 1.85 : 1.15 + rng() * 0.85);
+        const pal = isTip ? 2 : (u > 0.42 ? 1 : 0);
+        const bright = (isTip ? 0.94 : 0.37 + u * 0.40) * (0.86 + rng() * 0.28);
+        const size = isTip ? (1.58 + rng() * 0.62) : (0.90 + rng() * 0.68);
+        // Subtle diamond glint tips along outer weeping boughs
+        const tipSpark = isTip && rng() > 0.82 ? [1.0, 0.93, 1.0] : null;
 
         pushParticle(
           px, py, pz,
-          theta, r, rng(),
-          1, revealBase + u * 0.32, 0.65 + rng() * 0.25, size,
-          pal, bright, 1.4 + rng() * 2.6, rng() * 6.28
+          theta, r, isTip && rng() > 0.88 ? 0.96 : rng() * 0.82,
+          1, revealBase + u * 0.30, 0.62 + rng() * 0.24, size,
+          pal, bright, 1.4 + rng() * 2.6, rng() * 6.28,
+          tipSpark
         );
       }
 
-      // 1b. Feathery Weeping Sub-Fronds fanning gracefully off each bough
-      const subTwigCount = Math.round(4 + hNorm * 7);
+      // 1b. Dense Feathery Weeping Pine Sub-Fronds (gives opulent plush fullness!)
+      const subTwigCount = Math.round(4 + hNorm * 6);
       for (let st = 0; st < subTwigCount; st++) {
-        const anchorU = 0.18 + (st / subTwigCount) * 0.76;
+        const anchorU = 0.16 + (st / subTwigCount) * 0.78;
         const anchorR = anchorU * bLen;
         const anchorTheta = bAngle + swirlTwist * Math.pow(anchorU, 1.32);
-        const anchorY = whorlY - droopAmt * Math.pow(anchorU, 1.55) + droopAmt * 0.18 * Math.pow(anchorU, 3.8);
+        const anchorY = whorlY - droopAmt * Math.pow(anchorU, 1.52) + droopAmt * 0.20 * Math.pow(anchorU, 3.6);
         const side = (st % 2 === 0 ? 1 : -1);
-        const subAngle = anchorTheta + side * (0.42 + rng() * 0.36);
-        const subLen = bLen * (0.20 + (1.0 - anchorU * 0.42) * 0.22) * (0.75 + rng() * 0.45);
-        const subPts = Math.round(14 + hNorm * 18);
+        const subAngle = anchorTheta + side * (0.40 + rng() * 0.36);
+        const subLen = bLen * (0.22 + (1.0 - anchorU * 0.38) * 0.22) * (0.78 + rng() * 0.40);
+        const subPts = Math.round(11 + hNorm * 14);
 
         for (let k = 0; k < subPts; k++) {
           const v = (k + rng() * 0.6) / subPts;
-          const sx = Math.cos(anchorTheta) * anchorR + Math.cos(subAngle + side * v * 0.28) * (v * subLen);
-          const sz = Math.sin(anchorTheta) * anchorR + Math.sin(subAngle + side * v * 0.28) * (v * subLen);
-          const sy = anchorY - v * v * (0.16 + hNorm * 0.28) + (rng() - 0.5) * 0.032;
+          const sx = Math.cos(anchorTheta) * anchorR + Math.cos(subAngle + side * v * 0.26) * (v * subLen);
+          const sz = Math.sin(anchorTheta) * anchorR + Math.sin(subAngle + side * v * 0.26) * (v * subLen);
+          const sy = anchorY - v * v * (0.16 + hNorm * 0.26) + (rng() - 0.5) * 0.036;
 
-          const pal = v > 0.74 ? 2 : (rng() > 0.46 ? 1 : 0);
-          const bright = (pal === 0 ? 0.44 : 0.68) + v * 0.34 + rng() * 0.18;
+          const pal = v > 0.76 ? 2 : (rng() > 0.44 ? 1 : 0);
+          const bright = (pal === 0 ? 0.27 : 0.44) + v * 0.27 + rng() * 0.14;
           pushParticle(
-            sx + (rng() - 0.5) * 0.025, sy, sz + (rng() - 0.5) * 0.025,
-            subAngle, anchorR, rng(),
-            1, revealBase + anchorU * 0.32 + v * 0.14, 0.68 + rng() * 0.24, 1.0 + rng() * 0.95,
+            sx + (rng() - 0.5) * 0.026, sy, sz + (rng() - 0.5) * 0.026,
+            subAngle, anchorR, rng() * 0.85,
+            1, revealBase + anchorU * 0.30 + v * 0.14, 0.65 + rng() * 0.24, 0.84 + rng() * 0.76,
             pal, bright, 1.2 + rng() * 2.8, rng() * 6.28
           );
         }
@@ -2369,105 +2513,120 @@ function buildSceneGeometry() {
     }
   }
 
-  // 1c. Flowing Internal Silk Wave Ribbons & Deep Twilight Amethyst Shadow Core
-  for (let i = 0; i < 6500; i++) {
-    const hNorm = Math.pow(rng(), 0.76);
+  // 1c. Plush Volumetric Velvet-Amethyst Inner Body + 10 Sweeping Iridescent Silk Currents (15,000 pts!)
+  for (let i = 0; i < 15000; i++) {
+    const hNorm = Math.pow(rng(), 0.72);
     const maxR = treeOuterRadius(hNorm);
-    const isRibbon = i < 3600;
-    let r, theta, y, pal, bright, size;
+    const isSilkRibbon = i < 6500;
+    let r, theta, y, pal, bright, size, cCol = null;
 
-    if (isRibbon) {
-      // 6 sweeping silky lavender-white currents winding gracefully across the pine silhouette
-      const ribbonIdx = i % 6;
-      theta = hNorm * Math.PI * 9.5 + (ribbonIdx * Math.PI / 3) + (rng() - 0.5) * 0.14;
-      const tierSway = Math.sin(hNorm * Math.PI * 14.0) * 0.12;
-      r = maxR * (0.74 + tierSway + (rng() - 0.5) * 0.10);
-      y = TREE_TOP_Y - hNorm * TREE_H + (rng() - 0.5) * 0.08;
-      pal = rng() > 0.38 ? 2 : 1;
-      bright = 0.78 + rng() * 0.48;
-      size = 1.15 + rng() * 0.95;
+    if (isSilkRibbon) {
+      // 10 luminous sweeping silk-light currents cascading around the full tree!
+      const ribbonIdx = i % 10;
+      theta = hNorm * Math.PI * 10.5 + (ribbonIdx * Math.PI * 2) / 10 + (rng() - 0.5) * 0.12;
+      const tierSway = Math.sin(hNorm * Math.PI * 16.0) * 0.10;
+      r = maxR * (0.78 + tierSway + (rng() - 0.5) * 0.09);
+      y = TREE_TOP_Y - hNorm * TREE_H + (rng() - 0.5) * 0.07;
+      pal = rng() > 0.44 ? 2 : 1;
+      bright = 0.44 + rng() * 0.36;
+      size = 0.92 + rng() * 0.80;
+      if (ribbonIdx % 4 === 0 && rng() > 0.5) cCol = [0.52, 0.80, 1.0];     // sapphire silk highlight
+      else if (ribbonIdx % 4 === 2 && rng() > 0.5) cCol = [1.0, 0.68, 0.86]; // rose-orchid highlight
     } else {
-      // Subtle dark violet shadow core for sculptural contrast (never muddy!)
+      // Dense plush deep royal-violet volumetric core (keeps rich velvety contrast even zoomed close!)
       theta = rng() * Math.PI * 2;
-      r = maxR * Math.pow(rng(), 0.65) * 0.78;
-      y = TREE_TOP_Y - hNorm * TREE_H + (rng() - 0.5) * 0.18;
-      pal = 0;
-      bright = 0.28 + rng() * 0.30;
-      size = 1.1 + rng() * 1.1;
+      r = maxR * Math.pow(rng(), 0.58) * 0.84;
+      y = TREE_TOP_Y - hNorm * TREE_H + (rng() - 0.5) * 0.16;
+      const edgeFrac = r / Math.max(maxR, 0.05);
+      pal = edgeFrac > 0.66 ? 1 : 0;
+      bright = 0.18 + edgeFrac * 0.20 + rng() * 0.12;
+      size = 0.98 + rng() * 0.95;
     }
 
     pushParticle(
       Math.cos(theta) * r, y, Math.sin(theta) * r,
-      theta, r, rng(),
-      1, 3.35 + hNorm * 2.75, 0.72 + rng() * 0.28, size,
-      pal, bright, 1.1 + rng() * 2.4, rng() * 6.28
+      theta, r, rng() * 0.85,
+      1, 3.20 + hNorm * 2.75, 0.72 + rng() * 0.26, size,
+      pal, bright, 1.1 + rng() * 2.4, rng() * 6.28,
+      cCol
     );
   }
 
   // ==========================================================================
-  // LAYER 2: Rose-Gold Weaved Helical Garland (3,400 particles)
+  // LAYER 2: 4 OPULENT WOVEN JEWEL GARLANDS (6,400 particles — Rose-Gold + Ice-Sapphire!)
   // ==========================================================================
-  const GARLAND_STRANDS = 2;
+  const GARLAND_STRANDS = 4;
   for (let g = 0; g < GARLAND_STRANDS; g++) {
-    const pts = 1700;
-    const phaseOff = g * Math.PI;
-    const turns = 5.4;
+    const pts = 1600;
+    const phaseOff = (g / GARLAND_STRANDS) * Math.PI * 2;
+    const turns = g < 2 ? 5.8 : 4.8;
+    const isCoolCrystal = g >= 2;
     for (let i = 0; i < pts; i++) {
       const t = i / pts;
-      const hNorm = 0.06 + t * 0.91;
-      const baseR = treeOuterRadius(hNorm) * 1.03 + 0.06;
-      const theta = t * Math.PI * 2 * turns + phaseOff;
-      // Scalloped swag dip between boughs!
-      const swag = Math.abs(Math.sin(t * Math.PI * 16.0)) * (0.06 + hNorm * 0.13);
-      const y = TREE_TOP_Y - hNorm * TREE_H - swag + (rng() - 0.5) * 0.045;
-      const r = baseR + (rng() - 0.5) * 0.055;
+      const hNorm = 0.05 + t * 0.92;
+      const baseR = treeOuterRadius(hNorm) * (isCoolCrystal ? 1.04 : 1.02) + 0.06;
+      const theta = t * Math.PI * 2 * turns * (isCoolCrystal ? -1 : 1) + phaseOff;
+      const swag = Math.abs(Math.sin(t * Math.PI * 18.0)) * (0.06 + hNorm * 0.14);
+      const y = TREE_TOP_Y - hNorm * TREE_H - swag + (rng() - 0.5) * 0.04;
+      const r = baseR + (rng() - 0.5) * 0.05;
 
       const isSpark = rng() > 0.86;
+      const cCol = isCoolCrystal
+        ? (isSpark ? [0.76, 0.96, 1.0] : [0.44, 0.78, 1.0])
+        : (isSpark ? [1.0, 0.88, 0.62] : null);
       pushParticle(
         Math.cos(theta) * r, y, Math.sin(theta) * r,
         theta, r, rng(),
-        2, 3.95 + t * 2.55, 0.55 + rng() * 0.25, isSpark ? 2.8 + rng() * 1.4 : 1.5 + rng() * 0.9,
-        3, isSpark ? 1.55 : 0.95 + rng() * 0.45, 2.2 + rng() * 3.0, rng() * 6.28
+        2, 3.85 + t * 2.55, 0.55 + rng() * 0.25, isSpark ? 2.6 + rng() * 1.3 : 1.35 + rng() * 0.80,
+        isCoolCrystal ? 7 : 3, isSpark ? 1.38 : 0.76 + rng() * 0.36, 2.2 + rng() * 3.0, rng() * 6.28,
+        cCol
       );
     }
   }
 
   // ==========================================================================
-  // LAYER 3: Pearlescent Bokeh Fairy Bulbs (220 radiant soft-bokeh lights)
+  // LAYER 3: 520 JEWEL-BOX FAIRY BULBS & 4-POINT DIAMOND STAR GLINTS!
   // ==========================================================================
-  for (let i = 0; i < 220; i++) {
-    const hNorm = 0.05 + Math.pow((i + 0.5) / 220, 0.82) * 0.93;
-    const theta = i * 2.399963 + (rng() - 0.5) * 0.3;
-    const r = treeOuterRadius(hNorm) * (0.80 + rng() * 0.34);
-    const y = TREE_TOP_Y - hNorm * TREE_H + (rng() - 0.5) * 0.24;
-    const isWarm = rng() > 0.72;
+  const JEWEL_COLORS = [
+    [1.00, 0.82, 0.44], // Champagne Gold
+    [1.00, 0.46, 0.68], // Rose Ruby Pink
+    [0.44, 0.84, 1.00], // Ice Sapphire
+    [0.82, 0.56, 1.00], // Royal Amethyst
+    [1.00, 0.52, 0.28], // Warm Sunset Coral (echoes the Flowing Galaxy!)
+    [1.00, 0.97, 1.00], // Diamond Pearl
+  ];
+  for (let i = 0; i < 520; i++) {
+    const hNorm = 0.04 + Math.pow((i + 0.5) / 520, 0.80) * 0.94;
+    const theta = i * 2.399963 + (rng() - 0.5) * 0.28;
+    const r = treeOuterRadius(hNorm) * (0.76 + rng() * 0.34);
+    const y = TREE_TOP_Y - hNorm * TREE_H + (rng() - 0.5) * 0.22;
+    const isStarGlint = i % 3 === 0;
+    const jCol = JEWEL_COLORS[i % JEWEL_COLORS.length];
     pushParticle(
       Math.cos(theta) * r, y, Math.sin(theta) * r,
-      theta, r, rng(),
-      3, 4.55 + hNorm * 2.15, 0.65, 5.2 + rng() * 4.2,
-      isWarm ? 3 : 4, 1.15 + rng() * 0.65, 1.4 + rng() * 2.2, rng() * 6.28
+      theta, r, isStarGlint ? 0.95 : 0.25,
+      3, 4.45 + hNorm * 2.15, 0.65, isStarGlint ? (4.0 + rng() * 3.2) : (4.8 + rng() * 3.8),
+      4, isStarGlint ? (1.15 + rng() * 0.55) : (0.88 + rng() * 0.48), 1.4 + rng() * 2.4, rng() * 6.28,
+      jCol
     );
   }
 
   // ==========================================================================
-  // LAYER 4: 3D Wireframe Point-Cloud Crystal Baubles & Gift Boxes
-  // Signature detail from ref_crop_tree_top.png & ref_crop_tree_bottom.png!
+  // LAYER 4: 3D Wireframe Point-Cloud Crystal Baubles (26) & Gift Boxes (12)
   // ==========================================================================
-  const BAUBLE_COUNT = 22;
-  const GIFT_COUNT = 10;
+  const BAUBLE_COUNT = 26;
+  const GIFT_COUNT = 12;
 
-  // 4a. Hollow 3D Crystal Baubles (wireframe rings + shell sparkle + hanging stem)
   for (let b = 0; b < BAUBLE_COUNT; b++) {
-    const hNorm = 0.16 + (b / BAUBLE_COUNT) * 0.80;
+    const hNorm = 0.14 + (b / BAUBLE_COUNT) * 0.82;
     const theta = b * 2.399963 + 0.55;
-    const outerR = treeOuterRadius(hNorm) * (0.94 + (b % 3) * 0.06);
+    const outerR = treeOuterRadius(hNorm) * (0.94 + (b % 3) * 0.05);
     const cx = Math.cos(theta) * outerR;
     const cz = Math.sin(theta) * outerR;
     const cy = TREE_TOP_Y - hNorm * TREE_H - 0.08;
-    const rad = 0.13 + (b % 4) * 0.024;
-    const revStart = 5.15 + hNorm * 1.55;
+    const rad = 0.135 + (b % 4) * 0.024;
+    const revStart = 5.05 + hNorm * 1.55;
 
-    // Record interactive anchor for hover chimes & clickable wish cards!
     const wishPreset = PRESET_WISHES[b % PRESET_WISHES.length];
     ornamentAnchors.push({
       id: `bauble-${b}`,
@@ -2480,18 +2639,15 @@ function buildSceneGeometry() {
       isCustom: false,
     });
 
-    // Hanging cap & tiny stem at top pole
     for (let s = 0; s < 14; s++) {
       const sy = cy + rad + (s / 14) * 0.085;
       pushParticle(
         cx + (rng() - 0.5) * 0.012, sy, cz + (rng() - 0.5) * 0.012,
         theta, outerR, rng(),
-        4, revStart, 0.55, 1.3,
-        2, 1.15, 2.0, rng() * 6.28
+        4, revStart, 0.55, 1.25,
+        2, 1.05, 2.0, rng() * 6.28
       );
     }
-
-    // 3 meridian wireframe rings + 2 latitude rings + sparse shell glitter
     for (let ring = 0; ring < 3; ring++) {
       const ringAng = (ring / 3) * Math.PI;
       const ringPts = 28;
@@ -2503,13 +2659,12 @@ function buildSceneGeometry() {
         pushParticle(
           cx + lx, cy + ly, cz + lz,
           theta, outerR, rng(),
-          4, revStart + 0.05, 0.60, 1.25 + rng() * 0.5,
-          rng() > 0.35 ? 2 : 1, 0.92 + rng() * 0.45, 1.8 + rng() * 2.5, rng() * 6.28
+          4, revStart + 0.05, 0.60, 1.2 + rng() * 0.48,
+          rng() > 0.35 ? 2 : 1, 0.86 + rng() * 0.42, 1.8 + rng() * 2.5, rng() * 6.28
         );
       }
     }
-    // Equator + scattered crystal dust on sphere surface
-    for (let p = 0; p < 55; p++) {
+    for (let p = 0; p < 50; p++) {
       const u = rng() * 2 - 1;
       const phi = rng() * Math.PI * 2;
       const sq = Math.sqrt(Math.max(0, 1 - u * u));
@@ -2518,13 +2673,12 @@ function buildSceneGeometry() {
         cy + u * rad,
         cz + sq * Math.sin(phi) * rad,
         theta, outerR, rng(),
-        4, revStart + 0.08, 0.60, 1.15 + rng() * 0.7,
-        p % 5 === 0 ? 3 : 2, 0.85 + rng() * 0.55, 1.6 + rng() * 3.0, rng() * 6.28
+        4, revStart + 0.08, 0.60, 1.1 + rng() * 0.65,
+        p % 5 === 0 ? 3 : 2, 0.78 + rng() * 0.48, 1.6 + rng() * 3.0, rng() * 6.28
       );
     }
   }
 
-  // 4b. Hollow 3D Miniature Wireframe Gift Boxes (12 edges + cross ribbon + bow!)
   const cubeEdges = [
     [-1,-1,-1, 1,-1,-1], [1,-1,-1, 1,1,-1], [1,1,-1, -1,1,-1], [-1,1,-1, -1,-1,-1],
     [-1,-1, 1, 1,-1, 1], [1,-1, 1, 1,1, 1], [1,1, 1, -1,1, 1], [-1,1, 1, -1,-1, 1],
@@ -2536,14 +2690,14 @@ function buildSceneGeometry() {
   ];
 
   for (let g = 0; g < GIFT_COUNT; g++) {
-    const hNorm = 0.24 + (g / GIFT_COUNT) * 0.68;
+    const hNorm = 0.22 + (g / GIFT_COUNT) * 0.70;
     const theta = g * 2.399963 + 1.85;
     const outerR = treeOuterRadius(hNorm) * 0.99;
     const cx = Math.cos(theta) * outerR;
     const cz = Math.sin(theta) * outerR;
     const cy = TREE_TOP_Y - hNorm * TREE_H - 0.10;
-    const half = 0.095 + (g % 3) * 0.015;
-    const revStart = 5.30 + hNorm * 1.45;
+    const half = 0.098 + (g % 3) * 0.015;
+    const revStart = 5.20 + hNorm * 1.45;
     const yaw = rng() * Math.PI;
     const tilt = (rng() - 0.5) * 0.28;
     const cyaw = Math.cos(yaw), syaw = Math.sin(yaw);
@@ -2567,7 +2721,6 @@ function buildSceneGeometry() {
       isCustom: false,
     });
 
-    // 12 crisp dotted cube edges
     for (const e of cubeEdges) {
       for (let s = 0; s <= 10; s++) {
         const t = s / 10;
@@ -2576,15 +2729,9 @@ function buildSceneGeometry() {
           (e[1] + (e[4] - e[1]) * t) * half,
           (e[2] + (e[5] - e[2]) * t) * half
         );
-        pushParticle(
-          px, py, pz,
-          theta, outerR, rng(),
-          4, revStart, 0.55, 1.3,
-          2, 1.05 + rng() * 0.35, 1.8 + rng() * 2.0, rng() * 6.28
-        );
+        pushParticle(px, py, pz, theta, outerR, rng(), 4, revStart, 0.55, 1.25, 2, 0.98 + rng() * 0.32, 1.8 + rng() * 2.0, rng() * 6.28);
       }
     }
-    // Cross-wrapped ribbon strips (slightly warmer rose-pearl)
     for (const r of ribbonLines) {
       for (let s = 0; s <= 8; s++) {
         const t = s / 8;
@@ -2593,15 +2740,9 @@ function buildSceneGeometry() {
           (r[1] + (r[4] - r[1]) * t) * half * 1.03,
           (r[2] + (r[5] - r[2]) * t) * half * 1.03
         );
-        pushParticle(
-          px, py, pz,
-          theta, outerR, rng(),
-          4, revStart + 0.05, 0.55, 1.4,
-          3, 1.15, 2.2, rng() * 6.28
-        );
+        pushParticle(px, py, pz, theta, outerR, rng(), 4, revStart + 0.05, 0.55, 1.35, 3, 1.08, 2.2, rng() * 6.28);
       }
     }
-    // Delicate looped bow on top!
     for (let side of [-1, 1]) {
       for (let s = 0; s < 14; s++) {
         const a = (s / 14) * Math.PI * 2;
@@ -2609,82 +2750,64 @@ function buildSceneGeometry() {
         const by = half + 0.036 + Math.sin(a) * 0.028;
         const bz = Math.sin(a) * 0.015;
         const [px, py, pz] = rotGift(bx, by, bz);
-        pushParticle(
-          px, py, pz,
-          theta, outerR, rng(),
-          4, revStart + 0.08, 0.55, 1.3,
-          2, 1.25, 2.4, rng() * 6.28
-        );
+        pushParticle(px, py, pz, theta, outerR, rng(), 4, revStart + 0.08, 0.55, 1.25, 2, 1.15, 2.4, rng() * 6.28);
       }
     }
   }
 
   // ==========================================================================
-  // LAYER 5: Burnished Copper Particle Trunk (2,200 particles — sleek & grounded!)
+  // LAYER 5: Burnished Copper Particle Trunk (2,400 particles)
   // ==========================================================================
-  const TRUNK_BOT_Y = -3.86;
-  const TRUNK_TOP_Y = -2.86;
-  for (let i = 0; i < 2200; i++) {
+  const TRUNK_BOT_Y = -3.72;
+  const TRUNK_TOP_Y = -2.70;
+  for (let i = 0; i < 2400; i++) {
     const h = rng();
     const y = TRUNK_BOT_Y + h * (TRUNK_TOP_Y - TRUNK_BOT_Y);
-    const maxR = 0.21 - h * 0.075;
-    const strip = Math.floor(rng() * 18);
-    const theta = (strip / 18) * Math.PI * 2 + (rng() - 0.5) * 0.14;
+    const maxR = 0.24 - h * 0.08;
+    const strip = Math.floor(rng() * 20);
+    const theta = (strip / 20) * Math.PI * 2 + (rng() - 0.5) * 0.14;
     const r = maxR * (0.68 + rng() * 0.35);
-    const isHighlight = rng() > 0.82;
+    const isHighlight = rng() > 0.80;
     pushParticle(
       Math.cos(theta) * r, y, Math.sin(theta) * r,
       theta, r, rng(),
-      5, 5.75 + h * 0.85, 0.72, 1.35 + rng() * 0.75,
-      isHighlight ? 3 : 5, isHighlight ? 0.92 : 0.78 + rng() * 0.36, 1.4 + rng() * 2.0, rng() * 6.28
+      5, 5.65 + h * 0.80, 0.72, 1.30 + rng() * 0.70,
+      isHighlight ? 3 : 5, isHighlight ? 0.90 : 0.72 + rng() * 0.34, 1.4 + rng() * 2.0, rng() * 6.28
     );
   }
 
   // ==========================================================================
-  // LAYER 6: Hollow Double-Outline 5-Pointed Geometric Star Topper (2,100 pts)
+  // LAYER 6: Radiant Double-Outline Tiffany Diamond 5-Pointed Star Topper (2,400 pts)
   // ==========================================================================
-  const STAR_Y = 3.96;
-  const OUTER_R = 0.56;
-  const INNER_R = 0.22;
+  const STAR_Y = 4.12;
+  const OUTER_R = 0.60;
+  const INNER_R = 0.23;
   const starVerts = [];
   for (let i = 0; i < 10; i++) {
     const a = (i * Math.PI) / 5 + Math.PI / 2;
     const r = i % 2 === 0 ? OUTER_R : INNER_R;
     starVerts.push([Math.cos(a) * r, Math.sin(a) * r]);
   }
-
-  // Ultra-crisp bright outer contour + fine inner contour (hollow jewel feel!)
   for (let e = 0; e < 10; e++) {
     const p0 = starVerts[e];
     const p1 = starVerts[(e + 1) % 10];
-    for (let s = 0; s < 105; s++) {
-      const t = s / 105;
+    for (let s = 0; s < 115; s++) {
+      const t = s / 115;
       const x = p0[0] + (p1[0] - p0[0]) * t;
       const y = p0[1] + (p1[1] - p0[1]) * t;
       const z = (rng() - 0.5) * 0.03;
-      pushParticle(
-        x, STAR_Y + y, z,
-        0, 0, rng(),
-        6, 7.45, 0.65, 1.9 + rng() * 0.65,
-        6, 1.55 + rng() * 0.45, 2.5 + rng() * 3.0, rng() * 6.28
-      );
+      pushParticle(x, STAR_Y + y, z, 0, 0, rng() * 0.8, 6, 7.35, 0.65, 1.85 + rng() * 0.60, 6, 1.45 + rng() * 0.42, 2.5 + rng() * 3.0, rng() * 6.28);
     }
-    for (let s = 0; s < 42; s++) {
-      const t = s / 42;
-      const scale = 0.78;
+    for (let s = 0; s < 48; s++) {
+      const t = s / 48;
+      const scale = 0.76;
       const x = (p0[0] + (p1[0] - p0[0]) * t) * scale;
       const y = (p0[1] + (p1[1] - p0[1]) * t) * scale;
       const z = (rng() - 0.5) * 0.04;
-      pushParticle(
-        x, STAR_Y + y, z,
-        0, 0, rng(),
-        6, 7.50, 0.65, 1.2 + rng() * 0.5,
-        2, 0.78 + rng() * 0.35, 2.2 + rng() * 2.5, rng() * 6.28
-      );
+      pushParticle(x, STAR_Y + y, z, 0, 0, rng() * 0.8, 6, 7.40, 0.65, 1.2 + rng() * 0.45, 3, 0.88 + rng() * 0.35, 2.2 + rng() * 2.5, rng() * 6.28);
     }
   }
-  // Delicate airy interior stardust fill (keeps star unmistakably hollow like ref_crop_tree_top.png!)
-  for (let i = 0; i < 420; i++) {
+  for (let i = 0; i < 480; i++) {
     const sector = Math.floor(rng() * 10);
     const p0 = starVerts[sector];
     const p1 = starVerts[(sector + 1) % 10];
@@ -2693,14 +2816,15 @@ function buildSceneGeometry() {
     const x = p0[0] * r1 + p1[0] * r2;
     const y = p0[1] * r1 + p1[1] * r2;
     const z = (rng() - 0.5) * 0.06;
-    const isCore = i < 16;
+    const isCore = i < 24;
     pushParticle(
       isCore ? (rng() - 0.5) * 0.05 : x,
       STAR_Y + (isCore ? (rng() - 0.5) * 0.05 : y),
       z,
-      0, 0, isCore ? 0.95 : rng(),
-      6, 7.42, 0.55, isCore ? 3.8 + rng() * 2.0 : 1.05 + rng() * 0.75,
-      6, isCore ? 1.65 : 0.52 + rng() * 0.45, 2.6 + rng() * 3.5, rng() * 6.28
+      0, 0, isCore ? 0.96 : rng() * 0.8,
+      6, 7.32, 0.55, isCore ? 4.4 + rng() * 2.2 : 1.0 + rng() * 0.7,
+      6, isCore ? 1.65 : 0.48 + rng() * 0.42, 2.6 + rng() * 3.5, rng() * 6.28,
+      isCore ? [1.0, 0.96, 0.86] : null
     );
   }
 
@@ -2711,29 +2835,241 @@ function buildSceneGeometry() {
     const count = ring === 0 ? 1100 : 1500;
     for (let i = 0; i < count; i++) {
       const ang = (i / count) * Math.PI * 2 + (rng() - 0.5) * 0.015;
-      pushParticle(
-        0, STAR_Y, 0,
-        ang, ring, rng(),
-        7, 7.45, 0.1, ring === 0 ? 1.55 + rng() * 0.8 : 1.85 + rng() * 0.95,
-        6, 1.35 + rng() * 0.55, 3.0 + rng() * 3.0, rng() * 6.28
-      );
+      pushParticle(0, STAR_Y, 0, ang, ring, rng(), 7, 7.35, 0.1, ring === 0 ? 1.55 + rng() * 0.8 : 1.85 + rng() * 0.95, 6, 1.35 + rng() * 0.55, 3.0 + rng() * 3.0, rng() * 6.28);
     }
   }
 
   // ==========================================================================
-  // LAYER 8: Granular Aurora Shimmer Dust locked to the upper ribbons (2,400 pts)
+  // LAYER 8: Granular Aurora Shimmer Dust locked to upper ribbons (2,200 pts)
   // ==========================================================================
-  for (let i = 0; i < 2400; i++) {
+  for (let i = 0; i < 2200; i++) {
     const curtain = i % 2;
-    const x = (rng() - 0.5) * 26.0;
-    const baseY = curtain === 0 ? 2.6 : 3.5;
+    const x = (rng() - 0.5) * 28.0;
+    const baseY = curtain === 0 ? 2.8 : 3.7;
     const height = Math.pow(rng(), 1.55) * 2.6;
     const z = -9.5 - curtain * 2.2 + (rng() - 0.5) * 0.6;
+    pushParticle(x, baseY + height, z, curtain * 2.3, rng() * 6.28, (1.0 - height / 2.8) * (0.28 + rng() * 0.65), 8, 8.15, 1.5, 1.30 + rng() * 1.20, 7, 0.44 + (1.0 - height / 2.8) * 0.60, 1.2 + rng() * 2.4, rng() * 6.28);
+  }
+
+  // ==========================================================================
+  // LAYER 9: FLOWING ROMANTIC MILKY WAY — VORTEX EYE & 8 BRAIDED SILK RIVERS!
+  // (~54,000 painted-velvet silk + pinpoint stardust + 4-point diamond starbursts!)
+  // Engineered to stay 100% COHERENT (zero Keplerian shearing!) with living
+  // tangential flow & dramatic real-time finger/mouse fluid dance!
+  // ==========================================================================
+  const VORTEX_Y = -3.48;
+
+  // 9a. Sculpted Continuous Glowing Cosmic Vortex Basin cradling the Tree Trunk (20,000 pts)
+  // Uses continuous organic spiral-stream sampling (ZERO artificial vinyl-record ring gaps!)
+  // + seamless incandescent warm peach-apricot-gold light pool filling r = 0..1.5 beneath the copper trunk!
+  const VORTEX_TOTAL = 20000;
+  for (let i = 0; i < VORTEX_TOTAL; i++) {
+    const isCorePool = i < 4200;
+    let r, ang, ringT;
+    if (isCorePool) {
+      // Seamless luminous warm peach-gold vortex eye right beneath the copper tree trunk!
+      ringT = Math.pow(rng(), 0.72) * 0.28;
+      r = ringT * 5.6;
+      ang = rng() * Math.PI * 2;
+    } else {
+      // Continuous organic flowing cosmic vortex currents wrapping outward from r=0.95 to 6.8!
+      ringT = 0.16 + Math.pow(rng(), 0.92) * 0.84;
+      const baseR = lerp(0.35, 6.85, Math.pow(ringT, 1.08));
+      ang = rng() * Math.PI * 2;
+      // Gentle painterly elliptical wave (smooth 2-lobe organic flow, no sharp pinches!)
+      const warp = 1.0 + 0.055 * Math.sin(ang * 2.0 + ringT * 3.6) * smoothstepJS(0.18, 0.55, ringT);
+      r = baseR * warp + (rng() - 0.5) * (0.14 + ringT * 0.24);
+    }
+
+    const funnelY = VORTEX_Y - 0.30 * Math.exp(-ringT * ringT * 9.0) + Math.sin(ringT * Math.PI * 1.4) * 0.10;
+    const px = Math.cos(ang) * r;
+    const pz = Math.sin(ang) * r;
+    const py = funnelY + Math.sin(ang * 2.0 + r * 0.55) * 0.07 * ringT + (rng() - 0.5) * (0.04 + ringT * 0.06);
+
+    // Continuous spiral color banding (like hand-painted cobalt / coral / gold / emerald oil currents!)
+    const spiralBand = (ringT * 3.8 + ang / (Math.PI * 2) * 0.65 + Math.sin(ang * 2.0) * 0.06) % 1.0;
+
+    const role = rng();
+    const isSilk = role < 0.46;
+    const isDiamond = !isSilk && ringT >= 0.20 && role > 0.964;
+
+    let col, bright, size;
+    if (ringT < 0.24) {
+      // Incandescent warm peach-apricot-gold vortex eye (exact radiant basin of "流动的星河"!)
+      const eyeT = ringT / 0.24;
+      col = [1.0, lerp(0.84, 0.54, eyeT), lerp(0.60, 0.24, eyeT)];
+      bright = isSilk ? lerp(0.24, 0.14, eyeT) : lerp(0.72, 0.48, eyeT) * (0.82 + rng() * 0.34);
+      size = isSilk ? (4.6 + rng() * 2.8) : (0.95 + rng() * 0.85);
+    } else {
+      col = sampleRiverBandColor(spiralBand, rng);
+      // Slight radial brightness modulation so flowing current filaments pop organically!
+      const filament = 0.5 + 0.5 * Math.sin(ringT * 26.0 + ang * 2.0);
+      if (isDiamond) {
+        bright = 1.60 + rng() * 0.65;
+        size = 3.8 + rng() * 3.2;
+        col = [lerp(col[0], 1.0, 0.55), lerp(col[1], 1.0, 0.55), lerp(col[2], 1.0, 0.55)];
+      } else if (isSilk) {
+        bright = (0.13 + 0.13 * Math.pow(filament, 1.3)) * (0.85 + rng() * 0.30);
+        size = 4.6 + rng() * 3.2;
+      } else {
+        bright = (0.36 + 0.44 * Math.pow(filament, 1.5)) * (0.85 + rng() * 0.30);
+        size = 0.88 + rng() * 0.82;
+      }
+    }
+
+    const swSeed = isDiamond ? 0.96 : (isSilk ? 0.18 : 0.62);
     pushParticle(
-      x, baseY + height, z,
-      curtain * 2.3, rng() * 6.28, (1.0 - height / 2.8) * (0.28 + rng() * 0.65),
-      8, 8.25, 1.5, 1.35 + rng() * 1.25,
-      7, 0.48 + (1.0 - height / 2.8) * 0.65, 1.2 + rng() * 2.4, rng() * 6.28
+      px, py, pz,
+      ang, r, swSeed,
+      9, 1.25 + ringT * 2.3, 1.25, size,
+      2, bright, 1.2 + rng() * 2.8, rng() * 6.28,
+      col
+    );
+  }
+
+  // 9b. 8 Sculpted 3D Braided Cascading Milky Way Rivers (31,500 pts — ZERO SHEARING!)
+  // Defined by smooth cubic Bezier control curves mathematically framed inside BOTH Desktop & Mobile viewports!
+  // Exact 3D riverbed tangent is stored in aGalaxyPos so particles visibly stream along each braided river!
+  function evalCubicBezier(p0, p1, p2, p3, t) {
+    const it = 1 - t;
+    const b0 = it * it * it, b1 = 3 * it * it * t, b2 = 3 * it * t * t, b3 = t * t * t;
+    const x = b0 * p0[0] + b1 * p1[0] + b2 * p2[0] + b3 * p3[0];
+    const y = b0 * p0[1] + b1 * p1[1] + b2 * p2[1] + b3 * p3[1];
+    const z = b0 * p0[2] + b1 * p1[2] + b2 * p2[2] + b3 * p3[2];
+    const d0 = -3 * it * it, d1 = 3 * it * it - 6 * it * t, d2 = 6 * it * t - 3 * t * t, d3 = 3 * t * t;
+    let tx = d0 * p0[0] + d1 * p1[0] + d2 * p2[0] + d3 * p3[0];
+    let ty = d0 * p0[1] + d1 * p1[1] + d2 * p2[1] + d3 * p3[1];
+    let tz = d0 * p0[2] + d1 * p1[2] + d2 * p2[2] + d3 * p3[2];
+    const tl = Math.hypot(tx, ty, tz) || 1;
+    tx /= tl; ty /= tl; tz /= tl;
+    // Lateral perpendicular vector (mostly in XZ plane so braided ribbons lie like flat flowing silk streams!)
+    let nx = -tz, ny = 0.08, nz = tx;
+    const nl = Math.hypot(nx, ny, nz) || 1;
+    nx /= nl; ny /= nl; nz /= nl;
+    return { x, y, z, tx, ty, tz, nx, ny, nz };
+  }
+
+  const BEZIER_RIVERS = [
+    // 1. HERO RIGHT-SWEEPING WATERFALL (pours directly out of the glowing peach vortex eye across lower-right!)
+    {
+      p0: [ 0.5, -3.72,  1.2], p1: [ 2.4, -4.08,  2.2], p2: [ 5.0, -4.78,  1.4], p3: [ 9.2, -5.65, -0.4],
+      width0: 0.95, width1: 1.95, pts: 5600, colorOff: 0.00, strCount: 9,
+    },
+    // 2. HERO S-CURVE FOREGROUND CASCADE (sweeps from left-mid across the ENTIRE bottom span beneath Merry Christmas!)
+    {
+      p0: [-8.8, -3.55, -0.8], p1: [-3.0, -4.18,  1.8], p2: [ 1.6, -4.92,  1.6], p3: [ 8.2, -6.05, -0.8],
+      width0: 1.05, width1: 1.85, pts: 5600, colorOff: 0.36, strCount: 9,
+    },
+    // 3. LOWER-LEFT FIERY CORAL & SAPPHIRE CASCADE (cascades out left lip of vortex toward bottom-left!)
+    {
+      p0: [-0.8, -3.75,  1.2], p1: [-2.6, -4.28,  1.9], p2: [-5.2, -5.05,  1.0], p3: [-9.2, -5.85, -0.8],
+      width0: 0.85, width1: 1.75, pts: 4400, colorOff: 0.44, strCount: 8,
+    },
+    // 4. DEEP FOREGROUND PORTRAIT-MOBILE RIVER (sweeps vibrantly right underneath "Merry Christmas" on phones & desktop!)
+    {
+      p0: [-6.8, -5.25, -0.6], p1: [-2.2, -5.45,  0.4], p2: [ 2.0, -6.10,  0.2], p3: [ 7.2, -6.95, -1.2],
+      width0: 0.90, width1: 1.65, pts: 4200, colorOff: 0.14, strCount: 8,
+    },
+    // 5. LOWER-MOBILE FIERY CREST RIBBON (adds dramatic layered fiery coral/sapphire bands at bottom of phone viewport!)
+    {
+      p0: [-4.6, -6.25, -1.0], p1: [-1.2, -6.65, -0.3], p2: [ 1.8, -7.25, -0.4], p3: [ 5.4, -7.85, -1.4],
+      width0: 0.80, width1: 1.45, pts: 2600, colorOff: 0.50, strCount: 7,
+    },
+    // 6. LEFT HORIZON SWEEPING COSMIC WING (wraps around left back behind vortex like douyin_galaxy_ref.jpg's horizon!)
+    {
+      p0: [-10.8, -2.05, -2.2], p1: [-5.6, -2.95, -2.8], p2: [-1.8, -3.28, -3.2], p3: [ 4.5, -2.75, -3.8],
+      width0: 1.15, width1: 1.35, pts: 3100, colorOff: 0.08, strCount: 7,
+    },
+    // 7. RIGHT HORIZON SWEEPING COSMIC WING (curves around right back edge of vortex outward!)
+    {
+      p0: [-3.8, -2.95, -3.4], p1: [ 2.2, -3.25, -2.8], p2: [ 6.4, -2.65, -2.2], p3: [11.2, -1.65, -2.6],
+      width0: 1.05, width1: 1.45, pts: 2800, colorOff: 0.62, strCount: 7,
+    },
+    // 8. SOARING WIDE ETHEREAL NIGHT-SKY MILKY WAY ARCH (graceful wide S-curve veil behind the tree — NEVER a thin line!)
+    {
+      p0: [-12.5, -2.2, -6.4], p1: [-4.5,  2.8, -8.2], p2: [ 3.8,  3.2, -7.8], p3: [12.5,  0.8, -6.0],
+      width0: 2.8, width1: 3.6, pts: 3400, colorOff: 0.06, strCount: 9,
+    },
+  ];
+
+  for (let rv = 0; rv < BEZIER_RIVERS.length; rv++) {
+    const def = BEZIER_RIVERS[rv];
+    const subStrands = def.strCount;
+    const isSkyArch = rv === 7;
+    for (let i = 0; i < def.pts; i++) {
+      const s = rng(); // uniform along the river length [0, 1]
+      const strandIdx = i % subStrands;
+      const strandNorm = strandIdx / (subStrands - 1); // 0..1 across cross-section
+      const pt = evalCubicBezier(def.p0, def.p1, def.p2, def.p3, s);
+
+      // Organic silky braid weaving across the ribbon width (sky arch gets wide feathery nebula vertical scatter!)
+      const ribbonW = lerp(def.width0, def.width1, s);
+      const braid = Math.sin(s * 8.5 + strandIdx * 1.15 + rv * 1.7) * 0.16;
+      const isSpray = rng() > (isSkyArch ? 0.52 : 0.84);
+      const lateral = (strandNorm - 0.5) * ribbonW + braid + (isSpray ? (rng() - 0.5) * ribbonW * 1.15 : (rng() - 0.5) * 0.10);
+      const vertUndul = isSkyArch
+        ? ((rng() - 0.5) * 2.4 + (strandNorm - 0.5) * 1.65)
+        : (Math.sin(s * 6.5 + rv * 2.0) * 0.14 + (strandNorm - 0.5) * 0.14 * Math.cos(s * 7.0) + (rng() - 0.5) * 0.06);
+
+      const px = pt.x + pt.nx * lateral;
+      const py = pt.y + pt.ny * lateral + vertUndul;
+      const pz = pt.z + pt.nz * lateral;
+
+      const bandPos = def.colorOff + strandNorm * 0.92 + s * 0.14;
+      let col = sampleRiverBandColor(bandPos, rng);
+
+      const role = rng();
+      const isSilk = !isSpray && role < 0.48;
+      const isStarburst = !isSilk && Math.abs(strandNorm - 0.5) < 0.36 && role > 0.942;
+
+      const ridgeCrest = 1.0 - Math.abs(strandNorm - 0.5) * 1.25;
+      const endFade = smoothstepJS(1.0, 0.86, s) * smoothstepJS(0.0, 0.06, s);
+      const skyScale = isSkyArch ? 0.52 : 1.0;
+
+      let bright, size;
+      if (isStarburst) {
+        bright = (1.72 + rng() * 0.72) * skyScale;
+        size = 4.0 + rng() * 3.4;
+        col = [lerp(col[0], 1.0, 0.58), lerp(col[1], 1.0, 0.58), lerp(col[2], 1.0, 0.58)];
+      } else if (isSilk) {
+        bright = (0.16 + 0.15 * Math.max(0.22, ridgeCrest)) * (0.84 + 0.32 * rng()) * (0.38 + 0.62 * endFade) * skyScale;
+        size = (4.8 + rng() * 3.4) * (0.85 + 0.35 * s);
+      } else {
+        bright = (0.42 + 0.52 * Math.max(0.20, ridgeCrest)) * (0.78 + 0.40 * rng()) * (0.38 + 0.62 * endFade) * skyScale;
+        size = 0.88 + rng() * 0.92;
+      }
+
+      const swSeed = isStarburst ? 0.96 : (isSilk ? 0.18 : 0.64);
+      // Encode river in aSwirl.y = -(rv + 1) < 0, s in aSwirl.x, exact 3D unit tangent in aGalaxyPos!
+      pushParticle(
+        px, py, pz,
+        s, -(rv + 1.0), swSeed,
+        9, 1.50 + s * 2.5, 1.30, size,
+        2, bright, 1.4 + rng() * 3.0, rng() * 6.28,
+        col,
+        [pt.tx, pt.ty, pt.tz]
+      );
+    }
+  }
+
+  // 9c. Sparkling Cosmic Stardust Mist & Distant Nebula Sprinkles (4,500 fine diamond dust!)
+  for (let i = 0; i < 4500; i++) {
+    const ang = rng() * Math.PI * 2;
+    const rad = 1.6 + Math.pow(rng(), 0.75) * 11.5;
+    const isSkyMist = i < 2200;
+    const px = Math.cos(ang) * rad;
+    const pz = Math.sin(ang) * rad - (isSkyMist ? 4.2 : 0.5);
+    const py = isSkyMist
+      ? (-0.8 + Math.sin(ang * 1.5 + rad * 0.25) * 3.4 + (rng() - 0.5) * 4.2)
+      : (VORTEX_Y - 0.4 - rng() * 3.0 + Math.sin(rad * 0.6) * 0.35);
+    const col = sampleRiverBandColor(rng(), rng);
+    const isGlint = rng() > 0.935;
+    pushParticle(
+      px, py, pz,
+      ang, rad, isGlint ? 0.95 : 0.65,
+      9, 1.7 + rng() * 2.4, 1.4, isGlint ? (2.8 + rng() * 2.4) : (0.78 + rng() * 0.85),
+      2, isGlint ? (1.28 + rng() * 0.52) : (0.24 + rng() * 0.32), 1.0 + rng() * 2.6, rng() * 6.28,
+      col
     );
   }
 
@@ -2744,8 +3080,14 @@ function buildSceneGeometry() {
     metas: new Float32Array(metas),
     colorRoles: new Float32Array(colorRoles),
     galaxyPositions: new Float32Array(galaxyPositions),
+    customColors: new Float32Array(customColors),
     ornamentAnchors,
   };
+}
+
+function smoothstepJS(edge0, edge1, x) {
+  const t = clamp((x - edge0) / (edge1 - edge0), 0, 1);
+  return t * t * (3 - 2 * t);
 }
 
 
@@ -3266,18 +3608,30 @@ class VioletNoelEngine {
     this.sparklerLastSample = null;
     this.sparklerHue = 0;
 
-    // Camera Orbit State (elevated slightly so trunk clears bottom dock cleanly!)
+    // Camera Orbit State (slightly elevated cinematic angle revealing BOTH towering lush tree & flowing Milky Way vortex!)
     this.cam = {
       yaw: 0,
-      pitch: 0.032,
-      dist: 17.0,
+      pitch: 0.135,
+      dist: 18.6,
       targetYaw: 0,
-      targetPitch: 0.032,
-      targetDist: 17.0,
-      targetY: -0.14,
-      eye: [0, 0.5, 17.0],
+      targetPitch: 0.135,
+      targetDist: 18.6,
+      targetY: -0.52,
+      eye: [0, 1.8, 18.6],
       vp: new Float32Array(16),
     };
+
+    // 12-Node 3D Fluid Wake Trail (finger/mouse stirs the Milky Way like liquid starlight!)
+    this.fluidNodes = Array.from({ length: 12 }, () => ({
+      x: 0, y: -3.6, z: 0, strength: 0,
+      vx: 0, vy: 0, vz: 0, radius: 2.6,
+    }));
+    this.fluidHead = 0;
+    this.fluidPosBuf = new Float32Array(48);
+    this.fluidVelBuf = new Float32Array(48);
+    this.lastFluidWorld = null;
+    this.lastFluidMs = 0;
+    this.galaxyRipple = { x: 0, y: -3.6, z: 0, age: -1 };
 
     // Cursor / Wand State
     this.cursor = {
@@ -3324,6 +3678,7 @@ class VioletNoelEngine {
       auroraA: [...t.auroraA],
       auroraB: [...t.auroraB],
       auroraC: [...t.auroraC],
+      galaxyTint: [...(t.galaxyTint || [1, 1, 1])],
       palette: t.palette.map(c => [...c]),
       greetingColor: [...t.greetingColor],
     };
@@ -3377,6 +3732,7 @@ class VioletNoelEngine {
       'uGalaxyMorph', 'uHeartMorph', 'uSphereMorph',
       'uStarPulse', 'uAudioEnergy', 'uAudioHigh', 'uPixelRatio', 'uViewportHeight',
       'uCursorWorld', 'uCursorActive', 'uShockwave', 'uAuroraAlpha', 'uPalette',
+      'uGalaxyTint', 'uFluidPos[0]', 'uFluidVel[0]', 'uRippleOrigin',
     ]);
 
     this.progDyn = this._linkProgram(DYNAMIC_PARTICLE_VS, PARTICLE_FS);
@@ -3421,6 +3777,7 @@ class VioletNoelEngine {
     bindAttr(2, geom.metas, 4);
     bindAttr(3, geom.colorRoles, 4);
     bindAttr(4, geom.galaxyPositions, 3);
+    bindAttr(5, geom.customColors, 3);
 
     gl.bindVertexArray(null);
   }
@@ -3504,17 +3861,15 @@ class VioletNoelEngine {
 
   _getDefaultCamDist() {
     const aspect = this.cssW / Math.max(this.cssH, 1);
-    // Pull camera back gracefully on portrait mobile screens so full tree skirt never clips!
     if (aspect < 0.85) {
-      return Math.min(26.5, 17.5 / Math.max(0.56, aspect * 1.15));
+      return Math.min(27.5, 19.2 / Math.max(0.56, aspect * 1.15));
     }
-    return 17.0;
+    return 18.6;
   }
 
   _getDefaultTargetY() {
     const aspect = this.cssW / Math.max(this.cssH, 1);
-    // Lift tree slightly higher on portrait mobile to leave crisp room for greeting + lifted dock + platform badge
-    return aspect < 0.85 ? -0.58 : -0.14;
+    return aspect < 0.85 ? -0.82 : -0.52;
   }
 
   resize() {
@@ -3703,7 +4058,7 @@ class VioletNoelEngine {
     this.morphMode = 0;
     this.cameraPreset = 'classic';
     this.cam.targetYaw = 0;
-    this.cam.targetPitch = 0.032;
+    this.cam.targetPitch = 0.135;
     this.cam.targetDist = this._getDefaultCamDist();
     this.cam.targetY = this._getDefaultTargetY();
   }
@@ -3773,7 +4128,7 @@ class VioletNoelEngine {
     this.cameraPreset = preset;
     if (preset === 'classic') {
       this.cam.targetYaw = 0;
-      this.cam.targetPitch = 0.032;
+      this.cam.targetPitch = 0.135;
       this.cam.targetDist = this._getDefaultCamDist();
     } else if (preset === 'stargaze') {
       this.cam.targetPitch = -0.34;
@@ -4110,6 +4465,132 @@ class VioletNoelEngine {
     return [localX * cy, localY, -localX * sy];
   }
 
+  // Ray-intersect cursor/finger cleanly with the Flowing Milky Way plane (y = -3.65)
+  // when pointing in lower half, or curved cosmic sky plane in upper half!
+  _screenToFluidWorld(ndcX, ndcY) {
+    const aspect = this.cssW / Math.max(this.cssH, 1);
+    const tanHalfFov = Math.tan(0.58 * 0.5);
+    const rx = ndcX * tanHalfFov * aspect;
+    const ry = ndcY * tanHalfFov;
+    const rz = -1.0;
+    const rl = Math.hypot(rx, ry, rz) || 1;
+    const vx = rx / rl, vy = ry / rl, vz = rz / rl;
+
+    // Camera basis vectors matching mat4LookAt
+    const eye = this.cam.eye;
+    const tgt = [0, this.cam.targetY, 0];
+    let zx = eye[0] - tgt[0], zy = eye[1] - tgt[1], zz = eye[2] - tgt[2];
+    const zl = Math.hypot(zx, zy, zz) || 1;
+    zx /= zl; zy /= zl; zz /= zl;
+    let xx = zz, xy = 0, xz = -zx;
+    const xl = Math.hypot(xx, xy, xz) || 1;
+    xx /= xl; xz /= xl;
+    const yx = zy * xz - zz * xy;
+    const yy = zz * xx - zx * xz;
+    const yz = zx * xy - zy * xx;
+
+    // World ray direction
+    const dx = xx * vx + yx * vy + zx * vz;
+    const dy = xy * vx + yy * vy + zy * vz;
+    const dz = xz * vx + yz * vy + zz * vz;
+
+    // If ray points downward onto the gently tilted Flowing Milky Way river plane (y + 0.14*z = -3.85), intersect it!
+    const planeDen = dy + 0.14 * dz;
+    if (dy < -0.04 && planeDen < -0.05) {
+      const tPlane = (-3.85 - eye[1] - 0.14 * eye[2]) / planeDen;
+      if (tPlane > 1.0 && tPlane < 42.0) {
+        const hx = eye[0] + dx * tPlane;
+        const hy = eye[1] + dy * tPlane;
+        const hz = eye[2] + dz * tPlane;
+        const hr = Math.hypot(hx, hz);
+        if (hr < 14.5) {
+          return [hx, hy, hz];
+        }
+      }
+    }
+    // In upper sky, project right onto the panoramic Milky Way sky arch depth!
+    const tCenter = ndcY > 0.08 ? this.cam.dist * 1.18 : this.cam.dist * 0.92;
+    return [eye[0] + dx * tCenter, eye[1] + dy * tCenter, eye[2] + dz * tCenter];
+  }
+
+  _injectFluidWake(ndcX, ndcY, boost = 1.0) {
+    const wp = this._screenToFluidWorld(ndcX, ndcY);
+    const now = performance.now();
+    let vx = 0, vy = 0.25, vz = 0;
+    if (this.lastFluidWorld && now - this.lastFluidMs < 180) {
+      const dtS = Math.max(0.012, (now - this.lastFluidMs) / 1000);
+      vx = Math.max(-6, Math.min(6, (wp[0] - this.lastFluidWorld[0]) / dtS * 0.28));
+      vy = Math.max(-4, Math.min(4, (wp[1] - this.lastFluidWorld[1]) / dtS * 0.28));
+      vz = Math.max(-6, Math.min(6, (wp[2] - this.lastFluidWorld[2]) / dtS * 0.28));
+    }
+    this.lastFluidWorld = wp;
+    this.lastFluidMs = now;
+
+    const node = this.fluidNodes[this.fluidHead];
+    this.fluidHead = (this.fluidHead + 1) % this.fluidNodes.length;
+    node.x = wp[0];
+    node.y = wp[1];
+    node.z = wp[2];
+    node.vx = vx;
+    node.vy = vy + 0.35 * boost;
+    node.vz = vz;
+    node.strength = Math.min(1.05, 0.82 * boost);
+    node.radius = 2.3 + 0.65 * boost;
+
+    // Spawn delicate iridescent galaxy wake droplets following finger velocity!
+    if (this.seqTime > 1.8) {
+      const wakeColors = [
+        [0.24, 0.68, 1.0],
+        [1.0, 0.42, 0.16],
+        [1.0, 0.78, 0.36],
+        [0.18, 0.92, 0.72],
+      ];
+      for (let i = 0; i < 2; i++) {
+        const c = wakeColors[(this.fluidHead + i) % wakeColors.length];
+        this.wandTrail.push({
+          x: wp[0] + (Math.random() - 0.5) * 0.28,
+          y: wp[1] + (Math.random() - 0.5) * 0.22,
+          z: wp[2] + (Math.random() - 0.5) * 0.28,
+          vx: vx * 0.45 + (Math.random() - 0.5) * 0.45,
+          vy: vy * 0.35 + 0.22 + Math.random() * 0.38,
+          vz: vz * 0.45 + (Math.random() - 0.5) * 0.45,
+          r: c[0] * 1.18, g: c[1] * 1.18, b: c[2] * 1.18,
+          size: 1.8 + Math.random() * 2.2,
+          life: 0.75 + Math.random() * 0.55,
+          maxLife: 1.3,
+          type: Math.random() > 0.68 ? 1 : 0,
+        });
+      }
+    }
+    return wp;
+  }
+
+  triggerGalaxyRipple(worldPos) {
+    this.galaxyRipple.x = worldPos[0];
+    this.galaxyRipple.y = worldPos[1];
+    this.galaxyRipple.z = worldPos[2];
+    this.galaxyRipple.age = 0.0;
+    // Burst of iridescent diamond sparkles from tapped point on the Milky Way!
+    const cols = [[0.42, 0.78, 1.0], [1.0, 0.54, 0.26], [1.0, 0.86, 0.52], [0.36, 0.96, 0.82]];
+    for (let k = 0; k < 28; k++) {
+      const a = (k / 28) * Math.PI * 2;
+      const spd = 1.2 + Math.random() * 1.8;
+      const c = cols[k % cols.length];
+      this.sparks.push({
+        x: worldPos[0], y: worldPos[1], z: worldPos[2],
+        vx: Math.cos(a) * spd, vy: 0.45 + Math.random() * 0.9, vz: Math.sin(a) * spd,
+        r: c[0] * 1.6, g: c[1] * 1.6, b: c[2] * 1.6,
+        size: 2.2 + Math.random() * 1.8,
+        life: 0.85 + Math.random() * 0.45,
+        maxLife: 1.3,
+        drag: 0.955,
+        gravity: 0.22,
+        swirl: 1.4,
+        type: k % 3 === 0 ? 1 : 0,
+      });
+    }
+  }
+
   onPointerMove(clientX, clientY) {
     const rect = this.canvas.getBoundingClientRect();
     const ndcX = ((clientX - rect.left) / rect.width) * 2 - 1;
@@ -4121,6 +4602,7 @@ class VioletNoelEngine {
       if (this.sparklerMode) {
         const [wx, wy, wz] = this._projectSparklerWorld(ndcX, ndcY);
         this._appendSparklerPoint(wx, wy, wz);
+        this._injectFluidWake(ndcX, ndcY, 1.35);
         this.cursor.lastX = clientX;
         this.cursor.lastY = clientY;
         return;
@@ -4128,8 +4610,12 @@ class VioletNoelEngine {
       const dx = clientX - this.cursor.lastX;
       const dy = clientY - this.cursor.lastY;
       if (Math.hypot(dx, dy) > 2) this.cursor.dragMoved = true;
-      this.cam.targetYaw -= dx * 0.0065;
-      this.cam.targetPitch = Math.max(-0.55, Math.min(0.62, this.cam.targetPitch + dy * 0.005));
+      // Swiping across the lower Milky Way focuses on dramatic liquid-starlight fluid stirring!
+      const inGalaxyZone = ndcY < -0.26;
+      this._injectFluidWake(ndcX, ndcY, inGalaxyZone ? 1.55 : 1.15);
+      const orbitGain = inGalaxyZone ? 0.28 : 1.0;
+      this.cam.targetYaw -= dx * 0.0062 * orbitGain;
+      this.cam.targetPitch = Math.max(-0.48, Math.min(0.65, this.cam.targetPitch + dy * 0.0048 * orbitGain));
       this.cursor.lastX = clientX;
       this.cursor.lastY = clientY;
       return;
@@ -4143,27 +4629,9 @@ class VioletNoelEngine {
 
     this.cursor.world = this._screenToWorldNearTree(ndcX, ndcY);
     this.cursor.targetActive = this.wandMode ? 1.0 : 0.0;
-
-    // Spawn luminous magic wand trail sparkles when gliding over scene!
-    if (this.wandMode && this.seqTime > 3.2) {
-      const c1 = this.curTheme.palette[3];
-      const c2 = this.curTheme.palette[2];
-      for (let i = 0; i < 2; i++) {
-        const c = Math.random() > 0.45 ? c1 : c2;
-        this.wandTrail.push({
-          x: this.cursor.world[0] + (Math.random() - 0.5) * 0.16,
-          y: this.cursor.world[1] + (Math.random() - 0.5) * 0.16,
-          z: this.cursor.world[2] + (Math.random() - 0.5) * 0.25 + 0.6,
-          vx: (Math.random() - 0.5) * 0.35,
-          vy: 0.15 + Math.random() * 0.35,
-          vz: (Math.random() - 0.5) * 0.35,
-          r: c[0] * 1.45, g: c[1] * 1.45, b: c[2] * 1.45,
-          size: 1.8 + Math.random() * 1.9,
-          life: 0.65 + Math.random() * 0.45,
-          maxLife: 1.1,
-          type: Math.random() > 0.72 ? 1 : 0,
-        });
-      }
+    // Desktop hover glide continuously dances with the Flowing Milky Way!
+    if (this.wandMode) {
+      this._injectFluidWake(ndcX, ndcY, 0.95);
     }
 
     // Check hover over ornaments for chime + pointer cursor feedback
@@ -4218,7 +4686,7 @@ class VioletNoelEngine {
     if (wasDrag) return;
 
     // 1. Check if clicking the Star Topper!
-    const starProj = projectPoint(this.cam.vp, 0, 3.96, 0);
+    const starProj = projectPoint(this.cam.vp, 0, 4.12, 0);
     if (starProj) {
       const sx = (starProj.ndcX * 0.5 + 0.5) * this.cssW;
       const sy = (-starProj.ndcY * 0.5 + 0.5) * this.cssH;
@@ -4236,11 +4704,9 @@ class VioletNoelEngine {
       const ndcX = ((clientX - rect.left) / rect.width) * 2 - 1;
       const ndcY = -(((clientY - rect.top) / rect.height) * 2 - 1);
       const wp = this._screenToWorldNearTree(ndcX, ndcY);
-      const y = Math.max(-2.7, Math.min(2.9, wp[1]));
-      const hNorm = Math.max(0.1, Math.min(0.95, (3.52 - y) / 6.64));
-      const r = (0.06 + 2.62 * Math.pow(hNorm, 0.87)) * 1.04;
-      const angle = Math.atan2(wp[2], wp[0]) - this.treeSpin;
-      // Bias slightly toward viewer facing hemisphere
+      const y = Math.max(-2.7, Math.min(3.1, wp[1]));
+      const hNorm = Math.max(0.1, Math.min(0.95, (3.68 - y) / 6.66));
+      const r = (0.07 + 2.98 * Math.pow(hNorm, 0.83)) * 1.04;
       const facingAngle = -this.treeSpin + this.cam.yaw + Math.max(-1.1, Math.min(1.1, ndcX * 2.2));
       const localPos = [Math.cos(facingAngle) * r, y, Math.sin(facingAngle) * r];
       this.cb.onPickWishSpot?.(localPos, clientX, clientY);
@@ -4253,7 +4719,17 @@ class VioletNoelEngine {
       this.audio.ensureContext();
       this.audio.playInteractiveChime(Math.floor(Math.random() * 9), 0, true);
       this.cb.onOrnamentClick?.(hit, clientX, clientY);
+      return;
     }
+
+    // 4. Tapping empty galaxy or night sky launches a 3D Cosmic Ripple Wave across the Milky Way!
+    const rect = this.canvas.getBoundingClientRect();
+    const ndcX = ((clientX - rect.left) / rect.width) * 2 - 1;
+    const ndcY = -(((clientY - rect.top) / rect.height) * 2 - 1);
+    const wp = this._screenToFluidWorld(ndcX, ndcY);
+    this.audio.ensureContext();
+    this.audio.playInteractiveChime(Math.floor(((ndcX + 1) * 0.5) * 9), ndcX * 0.6, true);
+    this.triggerGalaxyRipple(wp);
   }
 
   onDoubleClick(clientX, clientY) {
@@ -4384,8 +4860,39 @@ class VioletNoelEngine {
     lerpVec3(this.curTheme.auroraA, this.targetTheme.auroraA);
     lerpVec3(this.curTheme.auroraB, this.targetTheme.auroraB);
     lerpVec3(this.curTheme.auroraC, this.targetTheme.auroraC);
+    lerpVec3(this.curTheme.galaxyTint, this.targetTheme.galaxyTint || [1, 1, 1]);
     lerpVec3(this.curTheme.greetingColor, this.targetTheme.greetingColor);
     for (let i = 0; i < 8; i++) lerpVec3(this.curTheme.palette[i], this.targetTheme.palette[i]);
+
+    // Decay 12-node 3D Fluid Wake Trail smoothly like liquid silk in zero-G!
+    const fluidDecay = Math.exp(-dt * 0.95);
+    const velDecay = Math.exp(-dt * 1.45);
+    for (let i = 0; i < this.fluidNodes.length; i++) {
+      const n = this.fluidNodes[i];
+      if (n.strength > 0.002) {
+        n.strength *= fluidDecay;
+        n.vx *= velDecay; n.vy *= velDecay; n.vz *= velDecay;
+        n.x += n.vx * dt * 0.45;
+        n.y += n.vy * dt * 0.45;
+        n.z += n.vz * dt * 0.45;
+        n.radius += dt * 0.45;
+      } else {
+        n.strength = 0;
+      }
+      const o = i * 4;
+      this.fluidPosBuf[o] = n.x;
+      this.fluidPosBuf[o + 1] = n.y;
+      this.fluidPosBuf[o + 2] = n.z;
+      this.fluidPosBuf[o + 3] = n.strength;
+      this.fluidVelBuf[o] = n.vx;
+      this.fluidVelBuf[o + 1] = n.vy;
+      this.fluidVelBuf[o + 2] = n.vz;
+      this.fluidVelBuf[o + 3] = n.radius;
+    }
+    if (this.galaxyRipple.age >= 0) {
+      this.galaxyRipple.age += dt;
+      if (this.galaxyRipple.age > 2.7) this.galaxyRipple.age = -1;
+    }
 
     // Smooth 4-form morphing interpolation
     const mRate = Math.min(1, dt * 2.4);
@@ -4857,6 +5364,10 @@ class VioletNoelEngine {
       flatPalette[i * 3 + 2] = this.curTheme.palette[i][2];
     }
     gl.uniform3fv(this.uPart.uPalette, flatPalette);
+    gl.uniform3fv(this.uPart.uGalaxyTint, this.curTheme.galaxyTint);
+    gl.uniform4fv(this.uPart['uFluidPos[0]'], this.fluidPosBuf);
+    gl.uniform4fv(this.uPart['uFluidVel[0]'], this.fluidVelBuf);
+    gl.uniform4f(this.uPart.uRippleOrigin, this.galaxyRipple.x, this.galaxyRipple.y, this.galaxyRipple.z, this.galaxyRipple.age);
     gl.drawArrays(gl.POINTS, 0, this.particleCount);
 
     // 1c. Dynamic 3D World Particles (Snow, Fireworks, Wishing Balls, Wand Trail)
@@ -4898,7 +5409,7 @@ class VioletNoelEngine {
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, this.sceneFBO.tex);
     gl.uniform1i(this.uExtract.uScene, 0);
-    gl.uniform1f(this.uExtract.uThreshold, 0.52);
+    gl.uniform1f(this.uExtract.uThreshold, 0.62);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
 
     const runBlur = (src, dst, dx, dy) => {
@@ -4938,8 +5449,8 @@ class VioletNoelEngine {
     gl.uniform1i(this.uComp.uBloomTight, 1);
     gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, this.bloomWideB.tex);
     gl.uniform1i(this.uComp.uBloomWide, 2);
-    gl.uniform1f(this.uComp.uBloomStrength, 0.78 + this.starPulse * 0.25);
-    gl.uniform1f(this.uComp.uExposure, 1.08);
+    gl.uniform1f(this.uComp.uBloomStrength, 0.66 + this.starPulse * 0.24);
+    gl.uniform1f(this.uComp.uExposure, 1.06);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
 
