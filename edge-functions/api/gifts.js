@@ -1,8 +1,11 @@
 // Tencent Cloud EdgeOne Pages Edge Function — 6-Char Short Gift Link API
 // Route: /api/gifts (POST to create 6-char code, GET ?k=<code> to read)
-// Bind KV Namespace variable name as: GIFT_KV
+// Uses EdgeOne Pages Blob (@edgeone/pages-blob) — zero-config, auto-provisioned per project.
+
+import { getStore } from '@edgeone/pages-blob';
 
 const ALPHABET = 'abcdefghjkmnpqrstuvwxyz23456789';
+const STORE_NAME = 'christmas-gifts';
 
 function makeCode(len = 6) {
   const arr = new Uint8Array(len);
@@ -10,10 +13,6 @@ function makeCode(len = 6) {
   let out = '';
   for (let i = 0; i < len; i++) out += ALPHABET[arr[i] % ALPHABET.length];
   return out;
-}
-
-function getKV(context) {
-  return context?.env?.GIFT_KV || globalThis.GIFT_KV || null;
 }
 
 function jsonResp(data, status = 200) {
@@ -27,10 +26,6 @@ function jsonResp(data, status = 200) {
 }
 
 export async function onRequestPost(context) {
-  const kv = getKV(context);
-  if (!kv) {
-    return jsonResp({ error: 'GIFT_KV not bound' }, 503);
-  }
   try {
     const body = await context.request.json();
     const record = {
@@ -47,29 +42,29 @@ export async function onRequestPost(context) {
         : [],
     };
     const code = makeCode(6);
-    await kv.put(`gift:${code}`, JSON.stringify(record));
+    const store = getStore(STORE_NAME);
+    await store.set(`gifts/${code}.json`, JSON.stringify(record));
     return jsonResp({ code }, 200);
   } catch (err) {
-    return jsonResp({ error: String(err) }, 400);
+    return jsonResp({ error: String(err) }, 500);
   }
 }
 
 export async function onRequestGet(context) {
-  const kv = getKV(context);
-  if (!kv) {
-    return jsonResp({ error: 'GIFT_KV not bound' }, 503);
-  }
   const url = new URL(context.request.url);
   const raw = url.searchParams.get('k') || '';
   const code = raw.trim().toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 16);
   if (!code) return jsonResp({ error: 'missing code' }, 400);
 
-  const val = await kv.get(`gift:${code}`);
-  if (!val) return jsonResp({ error: 'not found' }, 404);
   try {
-    const parsed = JSON.parse(val);
+    const store = getStore(STORE_NAME);
+    const val = await store.get(`gifts/${code}.json`, { consistency: 'strong' });
+    if (val === null || val === undefined) {
+      return jsonResp({ error: 'not found' }, 404);
+    }
+    const parsed = typeof val === 'string' ? JSON.parse(val) : val;
     return jsonResp({ code, ...parsed }, 200);
-  } catch {
-    return jsonResp({ error: 'corrupted' }, 500);
+  } catch (err) {
+    return jsonResp({ error: String(err) }, 500);
   }
 }
